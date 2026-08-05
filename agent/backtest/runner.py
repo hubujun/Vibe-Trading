@@ -28,6 +28,15 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 from backtest import progress
+
+try:
+    from dotenv import load_dotenv
+
+    agent_env = Path(__file__).resolve().parent.parent / ".env"
+    load_dotenv(agent_env)
+except ImportError:
+    pass
+
 from backtest.loaders.registry import (
     FALLBACK_CHAINS,
     LOADER_REGISTRY,
