@@ -23,6 +23,17 @@ _DEGENERATE_DISPERSION_ATOL = 1e-12
 
 # ─── Annualisation factor mapping ───
 
+# Compatibility for callers with only a provider name. Instrument-aware paths
+# use _market_bars_per_year directly. No independent source-specific bar table.
+_SOURCE_MARKETS = {
+    **dict.fromkeys(("tushare", "akshare", "futu", "baostock", "tencent", "eastmoney", "sina", "gildata"), "a_share"),
+    **dict.fromkeys(("yfinance", "yahoo", "finnhub", "alphavantage", "tiingo", "fmp", "longbridge", "local"), "us_equity"),
+    **dict.fromkeys(("okx", "ccxt", "binance", "nobitex", "wallex"), "crypto"),
+    "mt5": "forex", "india_broker": "india_equity", "pykrx": "kr_equity", "b3_cotahist": "br_equity",
+    # fork-local: A-share equity daily-only (baidu) and on-chain daily (dune)
+    "baidu": "a_share", "dune": "crypto",
+}
+
 # Weekly and monthly bars count calendar periods, whatever the market's
 # trading days: every week and every month holds one bar (#1479).
 _CALENDAR_BARS_PER_YEAR = {"1W": 52, "1M": 12}
