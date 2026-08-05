@@ -100,7 +100,7 @@ def compare_alphas(
     Args:
         alpha_ids: The alpha ids to compare (>= 2 after de-duplication). Ids not
             found in the registry are reported under ``skipped``, not raised.
-        universe: Benchmark universe key (``csi300``, ``sp500``, or ``nifty100``).
+        universe: Universe key (``csi300`` / ``sp500`` / ``nifty100`` / ``crypto``).
         period: ``YYYY-YYYY`` or ``YYYY-MM-DD/YYYY-MM-DD`` window.
         sort: Ranking metric — one of :data:`SORT_KEYS` (default ``"ir"``).
             An unrecognised value falls back to ``"ir"``.

@@ -85,8 +85,10 @@ def _load_cli_env() -> None:
     except Exception:
         pass
 
-# Cross-sectional benchmark universes with a panel loader.
-_UNIVERSE_CHOICES = ["csi300", "sp500", "nifty100"]
+# Cross-sectional benchmark universes with a panel loader. Upstream ships
+# csi300 / sp500 / nifty100; this fork additionally keeps the crypto panel
+# (``btc-usdt``, with ``crypto`` as an alias) used by the Vibe strategies.
+_UNIVERSE_CHOICES = ["csi300", "sp500", "nifty100", "btc-usdt", "crypto"]
 
 # Per-row fields that only ``bench_runner_strict`` produces. They are the
 # statistics ``categorise_strict`` actually gates on, so a strict run that

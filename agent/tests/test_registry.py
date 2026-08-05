@@ -268,6 +268,8 @@ class TestFallbackChains:
         with key-gated REST fallbacks, in the exact reviewed order."""
         assert FALLBACK_CHAINS["a_share"] == [
             "tencent",
+            "mootdx",
+            "baidu",
             "eastmoney",
             "baostock",
             "yahoo",
