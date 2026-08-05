@@ -1,0 +1,181 @@
+{
+  "summary": {
+    "projectName": "Vibe-Trading",
+    "locale": "zh-CN",
+    "modelId": "agent-work-loop-v4",
+    "reportContractVersion": 26,
+    "overview": "项目拥有明确的验证规则和 Agent 指令，但两者均未接入日常工作流：验证规则在 38 个会话的 134 次编辑中从未被执行，Agent 指令因被 .gitignore 排除而对 CI 和贡献者不可见。",
+    "aiAgentPractice": {
+      "inspectedSurfaces": [
+        "Rules"
+      ],
+      "coverageRows": [
+        {
+          "surface": "Rules",
+          "scopes": [
+            "Project"
+          ],
+          "count": 1,
+          "paths": [
+            "AGENTS.md"
+          ]
+        },
+        {
+          "surface": "Skills",
+          "scopes": [
+            "Global",
+            "Plugin"
+          ],
+          "count": 9,
+          "paths": [
+            "~/.agents/skills/okx-cex-bot/SKILL.md",
+            "~/.agents/skills/okx-cex-earn/SKILL.md",
+            "~/.agents/skills/okx-cex-market/SKILL.md",
+            "~/.agents/skills/okx-cex-portfolio/SKILL.md",
+            "~/.agents/skills/okx-cex-trade/SKILL.md",
+            "~/.qoder/skills/xiaohongshu-cover-generator/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/better-harness/skills/better-harness/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/qoder-create-plugin/skills/create-plugin/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/skills/security-scan/SKILL.md"
+          ]
+        },
+        {
+          "surface": "Hooks",
+          "scopes": [
+            "Plugin"
+          ],
+          "count": 2,
+          "paths": [
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/.qoder-plugin/qoder-hooks.json"
+          ]
+        },
+        {
+          "surface": "Workflows",
+          "scopes": [
+            "Project"
+          ],
+          "count": 3,
+          "paths": [
+            ".github/workflows/test.yml",
+            ".github/workflows/wiki-deploy.yml",
+            ".github/workflows/wiki.yml"
+          ]
+        },
+        {
+          "surface": "Plugins",
+          "scopes": [
+            "Plugin"
+          ],
+          "count": 3,
+          "paths": [
+            "~/.qoder/plugins/cache/qoder-bundler/better-harness/.qoder-plugin/plugin.json",
+            "~/.qoder/plugins/cache/qoder-bundler/qoder-create-plugin",
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/.qoder-plugin/plugin.json"
+          ]
+        },
+        {
+          "surface": "Memories",
+          "scopes": [
+            "Project",
+            "Global"
+          ],
+          "count": 15
+        },
+        {
+          "surface": "Commands",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        },
+        {
+          "surface": "Custom Agents",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        },
+        {
+          "surface": "MCP",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        }
+      ],
+      "repositorySourceRows": []
+    },
+    "assignmentSummaries": [],
+    "dimensions": [
+      {
+        "id": "task-understanding",
+        "label": "任务理解",
+        "score": 58,
+        "summary": "AGENTS.md 本地可用但被 .gitignore 排除，项目 harness 报告 0 个已跟踪指令文件；1075+ 源文件无嵌套指令覆盖。",
+        "findingRefs": [
+          "agents-md-gitignored"
+        ]
+      },
+      {
+        "id": "controlled-execution",
+        "label": "可控执行",
+        "score": 62,
+        "summary": "Docker、requirements-lock、CLI 和 API 服务等启动机制齐备，但会话中未观察到受控操作边界的执行证据。",
+        "findingRefs": []
+      },
+      {
+        "id": "change-validation",
+        "label": "改动验证",
+        "score": 35,
+        "summary": "AGENTS.md 明确要求编辑后运行测试，但 134 次编辑事件中 0 次执行验证命令；pytest 被提及 4 次但从未运行。",
+        "findingRefs": [
+          "change-validation-not-exercised"
+        ]
+      },
+      {
+        "id": "reliable-delivery",
+        "label": "可靠交付",
+        "score": 42,
+        "summary": "CI 工作流存在但 0 个结构化完成信号；交付验收在会话层不可观测。",
+        "findingRefs": []
+      },
+      {
+        "id": "learning-capture",
+        "label": "经验沉淀",
+        "score": 38,
+        "summary": "完成有界审查；1 个重复候选（上游同步）已有覆盖；无后续可比结果验证改进效果。",
+        "findingRefs": []
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "change-validation-not-exercised",
+      "title": "代码变更后从未执行验证，尽管项目规则明确要求",
+      "severity": "Medium",
+      "reason": "AGENTS.md 明确规定「代码变更完成后，必须运行与变更范围匹配的最小聚焦测试命令，并报告结果（包含退出码）」，并提供了具体命令（如 pytest --ignore=agent/tests/e2e_backtest --tb=short -q）。但会话证据显示：38 个会话中 0 个执行了验证命令，134 次编辑事件后无一次后续验证，pytest 被用户提及 4 次但从未被 Agent 执行。项目拥有 552 个测试文件和 CI 工作流 test.yml，验证基础设施存在但未接入 Agent 的日常工作循环。唯一有变更的候选（E3）closure 为 changed-without-check——创建了定时任务但未验证其持久性。",
+      "expectedOutput": [
+        "Update the existing Rule owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Rule",
+      "aiFixPrompt": "/better-harness fix this issue\n\n将 AGENTS.md 中已有的验证规则接入 Agent 工作循环，使每次代码编辑后自动触发聚焦测试。\n\n## 修复范围\n\n1. 在 AGENTS.md 的「编辑后验证」章节中，添加一个强制性检查点：Agent 在声明任务完成前，必须执行与变更范围匹配的最小测试命令，并报告退出码。\n2. 如果 Agent 无法确定合适的测试命令，必须说明原因并获得用户确认后才可跳过。\n\n## 验证\n\n- 在一次代码变更后执行 AGENTS.md 中记录的 pytest 命令\n- 确认退出码被报告\n- 确认未运行测试时有明确的原因说明",
+      "dimensionRefs": [
+        "change-validation"
+      ]
+    },
+    {
+      "id": "agents-md-gitignored",
+      "title": "Agent 指令被 .gitignore 排除，CI 和贡献者无法访问",
+      "severity": "Medium",
+      "reason": "AGENTS.md 存在于文件系统根目录（包含 Squad 工作流规则、状态流转强制规则、测试命令和项目上下文路由），但被 .gitignore 第 100 行排除。git ls-files --error-unmatch AGENTS.md 返回错误。项目 harness 因此报告 agentInstructions.status 为 missing、count 为 0，并给出原因「no tracked AGENTS.md files found for a source-bearing repository」。对比之下，AGENT_CONTRIBUTOR_GUIDE.md 已被 git 跟踪，说明排除是针对性的。后果：CI 工作流无法读取 Agent 指令，其他贡献者看不到 Squad 工作流规则，harness 将 1075+ 源文件报告为 0% 嵌套指令覆盖。建议的最小 AGENTS.md 数量为 5（覆盖 agent/src 862 文件、agent/backtest 77 文件、frontend/src 73 文件、agent/cli 41 文件等作用域），实际为 0。",
+      "expectedOutput": [
+        "Update the existing Config owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Config",
+      "aiFixPrompt": "/better-harness fix this issue\n\n将 AGENTS.md 纳入版本控制，使 CI 和贡献者可以访问项目 Agent 指令。\n\n## 修复范围\n\n1. 从 .gitignore 中移除 AGENTS.md 条目。\n2. 执行 git add AGENTS.md 将文件纳入跟踪。\n3. 确认 git ls-files --error-unmatch AGENTS.md 返回成功。\n\n## 验证\n\n- 运行 git ls-files --error-unmatch AGENTS.md 确认文件已被跟踪\n- 确认 .gitignore 中不再包含 AGENTS.md 条目",
+      "dimensionRefs": [
+        "task-understanding"
+      ]
+    }
+  ]
+}
