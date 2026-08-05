@@ -43,6 +43,7 @@ VALID_SOURCES: set[str] = {
     "akshare",
     "baostock",
     "tencent",
+    "baidu",
     "ccxt",
     "futu",
     "eastmoney",
@@ -59,6 +60,7 @@ VALID_SOURCES: set[str] = {
     "mt5",
     "b3_cotahist",
     "local",
+    "dune",
     "auto",
 }
 
@@ -106,6 +108,7 @@ def _ensure_registered() -> None:
             "backtest.loaders.akshare_loader",
             "backtest.loaders.baostock_loader",
             "backtest.loaders.tencent_loader",
+            "backtest.loaders.baidu_loader",
             "backtest.loaders.ccxt_loader",
             "backtest.loaders.futu",
             "backtest.loaders.eastmoney_loader",
@@ -122,6 +125,7 @@ def _ensure_registered() -> None:
             "backtest.loaders.mt5_loader",
             "backtest.loaders.b3_cotahist_loader",
             "backtest.loaders.local_loader",
+            "backtest.loaders.dune_loader",
         ]
         import importlib
 
@@ -175,6 +179,7 @@ def is_no_network_fallback_source(source: str) -> bool:
 FALLBACK_CHAINS: dict[str, list[str]] = {
     "a_share": [
         "tencent",
+        "baidu",
         "eastmoney",
         "baostock",
         "yahoo",
