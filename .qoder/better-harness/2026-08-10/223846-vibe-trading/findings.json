@@ -1,0 +1,217 @@
+{
+  "summary": {
+    "projectName": "Vibe-Trading",
+    "locale": "zh-CN",
+    "modelId": "agent-work-loop-v4",
+    "reportContractVersion": 26,
+    "overview": "项目拥有完整的 CI 验证管线、架构上下文文档和 Agent 贡献指南，但这些机制未通过 AGENTS.md 接入 Agent 日常工作流。37 个会话中 410 次编辑无一伴随本地验证命令，代码变更仅依赖 CI 在推送时捕获缺陷。CONTEXT.md 将前端框架误记为 Vue 3（实际为 React 19），可能误导 Agent 的上下文判断。okx-cex-earn Skill 存在断裂的内部交叉引用，影响 Agent 遵循其指令时的路由准确性。",
+    "aiAgentPractice": {
+      "inspectedSurfaces": [
+        "Rules",
+        "Skills",
+        "Hooks",
+        "Workflows",
+        "Plugins",
+        "Memories"
+      ],
+      "coverageRows": [
+        {
+          "surface": "Rules",
+          "scopes": [
+            "Project"
+          ],
+          "count": 1,
+          "paths": [
+            "AGENTS.md"
+          ]
+        },
+        {
+          "surface": "Skills",
+          "scopes": [
+            "Global",
+            "Plugin"
+          ],
+          "count": 9,
+          "paths": [
+            "~/.agents/skills/okx-cex-bot/SKILL.md",
+            "~/.agents/skills/okx-cex-earn/SKILL.md",
+            "~/.agents/skills/okx-cex-market/SKILL.md",
+            "~/.agents/skills/okx-cex-portfolio/SKILL.md",
+            "~/.agents/skills/okx-cex-trade/SKILL.md",
+            "~/.qoder/skills/xiaohongshu-cover-generator/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/better-harness/skills/better-harness/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/qoder-create-plugin/skills/create-plugin/SKILL.md",
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/skills/security-scan/SKILL.md"
+          ]
+        },
+        {
+          "surface": "Hooks",
+          "scopes": [
+            "Plugin"
+          ],
+          "count": 2,
+          "paths": [
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/.qoder-plugin/qoder-hooks.json"
+          ]
+        },
+        {
+          "surface": "Workflows",
+          "scopes": [
+            "Project"
+          ],
+          "count": 3,
+          "paths": [
+            ".github/workflows/test.yml",
+            ".github/workflows/wiki-deploy.yml",
+            ".github/workflows/wiki.yml"
+          ]
+        },
+        {
+          "surface": "Plugins",
+          "scopes": [
+            "Plugin"
+          ],
+          "count": 3,
+          "paths": [
+            "~/.qoder/plugins/cache/qoder-bundler/better-harness/.qoder-plugin/plugin.json",
+            "~/.qoder/plugins/cache/qoder-bundler/qoder-create-plugin",
+            "~/.qoder/plugins/cache/qoder-bundler/security-scan/.qoder-plugin/plugin.json"
+          ]
+        },
+        {
+          "surface": "Memories",
+          "scopes": [
+            "Project",
+            "Global"
+          ],
+          "count": 15
+        },
+        {
+          "surface": "Commands",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        },
+        {
+          "surface": "Custom Agents",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        },
+        {
+          "surface": "MCP",
+          "scopes": [
+            "Project"
+          ],
+          "count": 0
+        }
+      ],
+      "repositorySourceRows": []
+    },
+    "assignmentSummaries": [],
+    "dimensions": [
+      {
+        "id": "task-understanding",
+        "label": "任务理解",
+        "score": 58,
+        "summary": "架构上下文（CONTEXT.md）和贡献指南（AGENT_CONTRIBUTOR_GUIDE.md）存在，但 AGENTS.md 未路由到这些文档，Agent 无法从主规则文件发现项目设置、测试或架构路径。",
+        "findingRefs": [
+          "agents-md-no-technical-routing",
+          "context-md-frontend-framework-error"
+        ]
+      },
+      {
+        "id": "controlled-execution",
+        "label": "可控执行",
+        "score": 65,
+        "summary": "入口点（api_server.py、mcp_server.py、CLI）可发现，AGENT_CONTRIBUTOR_GUIDE.md 列出了安全检查命令和高风险面，但 AGENTS.md 未将这些路由到任务入口。",
+        "findingRefs": [
+          "okx-cex-earn-broken-reference"
+        ]
+      },
+      {
+        "id": "change-validation",
+        "label": "改动验证",
+        "score": 42,
+        "summary": "CI（test.yml）包含完整的 pytest+覆盖率、前端测试和安全门，但 37 个会话中 0 次本地验证命令，410 次编辑无聚焦检查。",
+        "findingRefs": [
+          "edits-without-local-validation"
+        ]
+      },
+      {
+        "id": "reliable-delivery",
+        "label": "可靠交付",
+        "score": 62,
+        "summary": "CI 在推送/PR 时提供交付验收，DCO 签名要求已配置，sync-upstream.sh 提供回滚备份，但会话中无 PR 或合并验收证据。",
+        "findingRefs": []
+      },
+      {
+        "id": "learning-capture",
+        "label": "经验沉淀",
+        "score": 45,
+        "summary": "sync-upstream.sh 作为上游同步的持久 owner 已存在并接入定时任务，15 条 Memory 完整性良好，但无可比的后续结果验证改进效果，8 个长会话缺少结果复核。",
+        "findingRefs": []
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "agents-md-no-technical-routing",
+      "title": "Agents cannot discover project setup, test, or architecture routes from the primary rules file",
+      "severity": "Medium",
+      "reason": "AGENTS.md (55 lines) contains only squad workflow status transition rules (todo -> in_progress -> in_review -> done). It does not reference CONTEXT.md (architecture overview with domain terminology), AGENT_CONTRIBUTOR_GUIDE.md (safe local check commands, high-risk surfaces, targeted test hints), or CONTRIBUTING.md (setup quickstart). These documents exist with relevant routing information but are not linked from the primary rules file. An agent starting a task in this project cannot discover the project's setup, validation, or architecture routes from AGENTS.md. Session evidence shows 37 sessions with 0 structured completion and 0 user correction signals, consistent with absent task routing.",
+      "expectedOutput": [
+        "Update the existing Rule owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Rule",
+      "aiFixPrompt": "/better-harness fix this issue\n\nAdd routing references in AGENTS.md to the existing project context owners. Keep the existing squad workflow rules.\n\n## What to add\n\n- Reference CONTEXT.md for architecture overview and domain terminology\n- Reference AGENT_CONTRIBUTOR_GUIDE.md for safe local checks, high-risk surfaces, and targeted test hints\n- Reference CONTRIBUTING.md for setup quickstart (`pip install -e \".[dev]\"` and dev servers)\n- State the key test command: `pytest --ignore=agent/tests/e2e_backtest --ignore=agent/tests/test_e2e_harness_v2.py --tb=short -q`\n\n## Validation\n\n- Read the updated AGENTS.md and confirm an agent can discover setup, test, and architecture routes without searching the repository\n- Verify no existing squad workflow rules were removed",
+      "dimensionRefs": [
+        "task-understanding"
+      ]
+    },
+    {
+      "id": "edits-without-local-validation",
+      "title": "Code changes across 37 sessions proceeded without any local validation commands",
+      "severity": "Medium",
+      "reason": "Session evidence shows 410 edit events across 37 sessions with 0 validation commands observed (population coverage: 0/37 sessions with checks, 0/37 with reviewed relevant check). The analyzer flagged: 'Validation was mentioned by the user, but no matching command execution was observed: pytest (2).' Candidate E3 shows a 'changed-without-check' closure with 1 edit and 1 file changed. The project has comprehensive CI (test.yml with pytest+coverage, frontend tests, safety gates, Windows background tests) and AGENT_CONTRIBUTOR_GUIDE.md lists safe local check commands including `pytest --ignore=agent/tests/e2e_backtest --ignore=agent/tests/test_e2e_harness_v2.py --tb=short -q` and `cd frontend && npm ci && npm run build`. However, agents do not run focused checks after edits. The current uncommitted diff (16 files, 1840 insertions) includes test files (test_options_lab_routes.py +105, test_portfolio_routes.py +332, test_trade_journal.py +104, api.test.ts +69) but has no evidence of local test execution.",
+      "expectedOutput": [
+        "Update the existing Rule owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Rule",
+      "aiFixPrompt": "/better-harness fix this issue\n\nAdd a post-edit validation instruction in AGENTS.md that routes agents to run focused checks after code changes.\n\n## What to add\n\n- After Python changes, run the narrowest matching test command from AGENT_CONTRIBUTOR_GUIDE.md:\n  - General: `pytest --ignore=agent/tests/e2e_backtest --ignore=agent/tests/test_e2e_harness_v2.py --tb=short -q`\n  - Order safety: `pytest agent/tests/test_sdk_order_gate.py agent/tests/test_mandate_enforcement.py -q`\n  - Factor changes: `pytest agent/tests/factors/test_alpha_purity.py agent/tests/factors/test_lookahead.py -q`\n- After frontend changes, run: `cd frontend && npx vitest run --reporter=verbose`\n- State what was not run and why\n\n## Validation\n\n- After the next code change, confirm the agent ran the matching test command and reported the result\n- Verify the test command exit code is included in the agent's completion summary",
+      "dimensionRefs": [
+        "change-validation"
+      ]
+    },
+    {
+      "id": "context-md-frontend-framework-error",
+      "title": "Architecture context document misstates the frontend framework as Vue 3 instead of React 19",
+      "severity": "Low",
+      "reason": "CONTEXT.md line 11 states '技术栈：Python 3.11+ / FastAPI (8899) / Vue 3 + Vite (5899) / Docker Compose' and line 34 labels the frontend directory as 'Vue 3 + Vite 前端'. The actual frontend uses React 19 (package.json: react ^19.2.8, react-dom ^19.2.8, with main.tsx as the entry point). An agent reading CONTEXT.md for architecture context would be misled about the frontend framework, potentially using Vue-specific patterns or dependencies when making frontend changes. CONTEXT.md was last updated 2026-07-25.",
+      "expectedOutput": [
+        "Update the existing Document owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Document",
+      "aiFixPrompt": "/better-harness fix this issue\n\nUpdate CONTEXT.md to accurately reflect the frontend technology stack.\n\n## What to fix\n\n- Line 11: Change 'Vue 3 + Vite (5899)' to 'React 19 + Vite (5899)'\n- Line 34: Change 'Vue 3 + Vite 前端' to 'React 19 + Vite 前端'\n- Verify no other references to Vue exist in CONTEXT.md\n\n## Validation\n\n- Read the updated CONTEXT.md and confirm the frontend framework matches package.json\n- Run `grep -i vue CONTEXT.md` and confirm zero matches",
+      "dimensionRefs": [
+        "task-understanding"
+      ]
+    },
+    {
+      "id": "okx-cex-earn-broken-reference",
+      "title": "okx-cex-earn Skill contains a broken cross-reference to a missing local anchor",
+      "severity": "Low",
+      "reason": "Agent-lint found an error: the okx-cex-earn Skill (user scope) has a broken cross-reference at line 117 pointing to missing local reference #credential--profile-check. The Skill's internal cross-reference is broken, which can misroute an agent following the Skill's instructions to a non-existent section. The agent-lint profile is agent-assets-review with rubricRef 'Skill Review'.",
+      "expectedOutput": [
+        "Update the existing Skill owner identified by the reviewed evidence and retain a focused validation result."
+      ],
+      "expectedArtifact": "Skill",
+      "aiFixPrompt": "/better-harness fix this issue\n\nFix the broken local reference in the okx-cex-earn Skill.\n\n## What to fix\n\n- Open the okx-cex-earn SKILL.md file at line 117\n- The reference #credential--profile-check points to a missing anchor\n- Either add the referenced anchor section or update the link to point to an existing section that covers credential profile checking\n\n## Validation\n\n- Run agent-lint on the okx-cex-earn Skill and confirm 0 errors\n- Verify the cross-reference target exists in the file",
+      "dimensionRefs": [
+        "controlled-execution"
+      ]
+    }
+  ]
+}
