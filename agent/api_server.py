@@ -123,6 +123,14 @@ from src.api.scheduled_routes import (  # noqa: F401, E402
     _stop_scheduled_research_executor,
     _stop_scheduled_research_on_shutdown,
 )
+from src.api.autopilot_notify import (  # noqa: F401, E402
+    _start_autopilot_notify,
+    _stop_autopilot_notify,
+)
+from src.api.autopilot_watchdog import (  # noqa: F401, E402
+    _start_autopilot_watchdog,
+    _stop_autopilot_watchdog,
+)
 
 
 async def _run_startup_preflight() -> None:
@@ -142,6 +150,8 @@ async def _run_startup_preflight() -> None:
     # protected system jobs into the store before the first tick can run
     # (order + flag-off early-return documented on the callee).
     _start_scheduled_research_executor()
+    _start_autopilot_notify()
+    _start_autopilot_watchdog()
     from src.config.accessor import get_env_config
 
     if get_env_config().agent_tuning.vibe_trading_channels_auto_start:
@@ -155,7 +165,15 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
         await _run_startup_preflight()
         yield
     finally:
-        await _stop_scheduled_research_on_shutdown()
+        try:
+            await _stop_scheduled_research_on_shutdown()
+        finally:
+            # This fork registers autopilot notify/watchdog drivers at startup;
+            # upstream's shutdown helper does not know about them.
+            try:
+                await _stop_autopilot_notify()
+            finally:
+                await _stop_autopilot_watchdog()
         # Reap background work this host owns before its runtime disappears.
         # Read the existing service rather than _get_session_service(): a
         # shutdown must not create the very object it is trying to release.
@@ -238,11 +256,8 @@ from src.api.uploads_routes import register_uploads_routes  # noqa: E402
 register_uploads_routes(app)
 
 from src.api.uploads_routes import (  # noqa: F401, E402
-    MAX_UPLOAD_SIZE,
-    _BLOCKED_UPLOAD_EXT,
-    _BLOCKED_UPLOAD_NAMES,
-    _SHADOW_ID_RE,
-    _UPLOAD_CHUNK_SIZE,
+    MAX_UPLOAD_SIZE, _BLOCKED_UPLOAD_EXT, _BLOCKED_UPLOAD_NAMES,
+    _SHADOW_ID_RE, _UPLOAD_CHUNK_SIZE,
 )
 
 # --- Channels ---
@@ -251,9 +266,7 @@ register_channels_routes(app)
 from src.api.channels_config_routes import register_channels_config_routes  # noqa: E402
 register_channels_config_routes(app)
 
-from src.api.channels_routes import (  # noqa: F401, E402
-    ChannelPairingCommandRequest,
-)
+from src.api.channels_routes import ChannelPairingCommandRequest  # noqa: F401, E402
 
 # --- Swarm ---
 from src.api.swarm_routes import register_swarm_routes  # noqa: E402
@@ -315,6 +328,16 @@ register_options_routes(app)
 from src.api.shannon_routes import register_shannon_routes  # noqa: E402
 register_shannon_routes(app, require_auth)
 
+# --- Crypto autopilot ---
+from src.api.autopilot_routes import register_autopilot_routes  # noqa: E402
+register_autopilot_routes(app)
+
+# --- Options Lab (vol surface + Greeks) + Portfolio Studio (risk x-ray/constraints) ---
+from src.api.options_lab_routes import register_options_lab_routes  # noqa: E402
+from src.api.portfolio_routes import register_portfolio_routes  # noqa: E402
+register_options_lab_routes(app)
+register_portfolio_routes(app)
+
 # --- Auth helpers (SSE tickets) ---
 from src.api.auth_routes import register_auth_routes  # noqa: E402
 register_auth_routes(app)
@@ -324,7 +347,12 @@ register_auth_routes(app)
 from src.openbb_bridge import try_register_openbb_routes  # noqa: E402  # OPENBB-WORKSPACE-INTEGRATION
 try_register_openbb_routes(app)
 
-# --- Scheduled research ---
+# ============================================================================
+# Scheduled Research Routes - defined in src/api/scheduled_routes.py
+# ============================================================================
+# Job CRUD plus the playbook-template catalogue, all auth-gated. Handlers only
+# record and expose jobs; execution is guarded by VIBE_TRADING_ENABLE_SCHEDULER.
+
 from src.api.scheduled_routes import register_scheduled_routes  # noqa: E402
 register_scheduled_routes(app)
 

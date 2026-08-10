@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
-import { Check, ChevronDown, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Loader2, X } from "lucide-react";
+import { Activity, BarChart3, Bot, CalendarClock, Check, ChevronDown, FileText, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Settings, Layers, Loader2, WalletCards, Cpu, Sigma, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { safeGet, safeSet } from "@/lib/storage";
@@ -20,6 +20,21 @@ import { PageHelp } from "./PageHelp";
 export function Layout() {
   const { t } = useTranslation();
 
+  // "/" is the product (chat); marketing moved to /about. The Agent entry
+  // matches both "/" and legacy "/agent" deep links.
+  const NAV = [
+    { to: "/", icon: Bot, label: t('layout.agent') },
+    { to: "/runtime", icon: Activity, label: t('layout.runtime') },
+    { to: "/autopilot", icon: Cpu, label: t('layout.autopilot') },
+    { to: "/scheduled", icon: CalendarClock, label: t('layout.scheduled') },
+    { to: "/reports", icon: FileText, label: t('layout.reports') },
+    { to: "/portfolio", icon: WalletCards, label: t('layout.portfolio') },
+    { to: "/alpha-zoo", icon: Layers, label: t('layout.alphaZoo') },
+    { to: "/options-lab", icon: Sigma, label: t('layout.optionsLab') },
+    { to: "/portfolio-studio", icon: Scale, label: t('layout.portfolioStudio') },
+    { to: "/settings", icon: Settings, label: t('layout.settings') },
+    { to: "/correlation", icon: BarChart3, label: t('layout.correlation') },
+  ];
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const { dark, toggle } = useDarkMode();
