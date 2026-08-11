@@ -465,3 +465,23 @@ regular-hours or extended-hours trade and reports its as-of time. It does not
 label an old print as live. Untraded or inactive instruments remain unpriced;
 an invalid quote or mismatched settled-close symbol is surfaced as a pricing
 error. Schema-based adapter tests do not replace authenticated broker validation.
+
+## Fork-local: development setup and pre-commit hook
+
+> This section is maintained by the fork (hubujun/Vibe-Trading); it is not part
+> of upstream's contribution guide.
+
+Run the one-command setup to install the development dependencies **and**
+enable the pre-commit hook so commits automatically run the focused test
+suite matching your changed file types:
+
+```bash
+scripts/setup-dev.sh
+```
+
+Equivalently, do it manually:
+
+```bash
+pip install -e ".[dev]"
+git config core.hooksPath scripts/git-hooks
+```
