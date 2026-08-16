@@ -90,7 +90,8 @@
     "researchArtifacts": "研究资料",
     "researchLab": "研究实验室",
     "autopilot": "自动交易",
-    "portfolioStudio": "组合实验室"
+    "portfolioStudio": "组合实验室",
+    "combo": "策略组合"
   },
   "researchArtifacts": {
     "compareTitle": "修订比较",
