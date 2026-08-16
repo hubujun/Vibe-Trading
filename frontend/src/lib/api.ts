@@ -1,7 +1,6 @@
 import i18n from "@/i18n";
 import { authHeaders, withAuthTicket } from "@/lib/apiAuth";
 import type {
-  OptionsChainResponse,
   OptionsPayoffRequest,
   OptionsPayoffResponse,
   OptionsStrategyCompareRequest,
@@ -1132,19 +1131,6 @@ export const api = {
       body: JSON.stringify(body),
       signal,
     }),
-  diagnoseVolatilitySurface: (body: SurfaceDiagnosticsRequest, signal?: AbortSignal) =>
-    request<SurfaceDiagnosticsResponse>("/options/volatility-surface/diagnostics", {
-      method: "POST",
-      body: JSON.stringify(body),
-      signal,
-    }),
-  getOptionsChain: (ticker: string, expiration?: number, nearSpotCount?: number) => {
-    const q = new URLSearchParams();
-    q.set("ticker", ticker);
-    if (expiration !== undefined) q.set("expiration", String(expiration));
-    if (nearSpotCount !== undefined) q.set("near_spot_count", String(nearSpotCount));
-    return request<OptionsChainResponse>(`/options/chain?${q.toString()}`);
-  },
 
   // Connector runtime channel — privileged surface actions (NOT agent tools).
   // commit is the ONLY action that writes a mandate; halt trips the kill switch.
