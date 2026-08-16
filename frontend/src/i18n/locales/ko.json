@@ -571,12 +571,12 @@
   },
   "layout": {
     "home": "홈",
-    "agent": "리서치 도우미",
-    "runtime": "거래 상태",
+    "agent": "에이전트",
+    "runtime": "거래 모니터",
     "scheduled": "자동화",
-    "reports": "백테스트 보고서",
-    "portfolio": "계좌 보유 자산",
-    "alphaZoo": "팩터 리서치",
+    "reports": "리포트",
+    "portfolio": "포트폴리오",
+    "alphaZoo": "알파 라이브러리",
     "settings": "설정",
     "correlation": "자산 상관관계",
     "optionsLab": "옵션 분석",
@@ -601,9 +601,9 @@
     "projects": "리서치 프로젝트",
     "news": "시장 뉴스",
     "researchLab": "리서치 실험실",
-    "researchArtifacts": "연구 산출물",
     "autopilot": "자동 거래",
-    "portfolioStudio": "포트폴리오 스튜디오"
+    "portfolioStudio": "포트폴리오 스튜디오",
+    "combo": "전략 콤보"
   },
   "projects": {
     "latestRun": "최근 실행",
