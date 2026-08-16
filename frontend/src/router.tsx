@@ -53,6 +53,9 @@ const PixelOffice = lazy(() =>
 const PortfolioStudio = lazy(() =>
   import("@/pages/PortfolioStudio").then((m) => ({ default: m.PortfolioStudio })),
 );
+const Combo = lazy(() =>
+  import("@/pages/Combo").then((m) => ({ default: m.Combo })),
+);
 
 function PageLoader() {
   const { t } = useTranslation();
@@ -102,6 +105,7 @@ export const router = createBrowserRouter([
       { path: "/alpha-zoo/:alphaId", element: wrap(AlphaZoo) },
       { path: "/options-lab", element: wrap(OptionsLab) },
       { path: "/portfolio-studio", element: wrap(PortfolioStudio) },
+      { path: "/combo", element: wrap(Combo) },
     ],
   },
 ]);

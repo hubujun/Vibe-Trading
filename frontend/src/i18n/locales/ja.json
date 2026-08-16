@@ -567,12 +567,12 @@
   },
   "layout": {
     "home": "ホーム",
-    "agent": "リサーチアシスタント",
-    "runtime": "取引の状態",
+    "agent": "エージェント",
+    "runtime": "取引モニター",
     "scheduled": "自動化",
-    "reports": "バックテスト結果",
-    "portfolio": "口座の保有資産",
-    "alphaZoo": "因子リサーチ",
+    "reports": "レポート",
+    "portfolio": "ポートフォリオ",
+    "alphaZoo": "アルファ・ライブラリ",
     "settings": "設定",
     "correlation": "資産の相関",
     "optionsLab": "オプション分析",
@@ -596,9 +596,9 @@
     "paperTrading": "模擬取引",
     "projects": "リサーチプロジェクト",
     "researchLab": "リサーチラボ",
-    "researchArtifacts": "リサーチ成果物",
     "autopilot": "自動取引",
-    "portfolioStudio": "ポートフォリオスタジオ"
+    "portfolioStudio": "ポートフォリオスタジオ",
+    "combo": "戦略コンボ"
   },
   "projects": {
     "linkEvidence": "プロジェクトに追加",

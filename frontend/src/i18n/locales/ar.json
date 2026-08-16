@@ -567,12 +567,12 @@
   },
   "layout": {
     "home": "الرئيسية",
-    "agent": "مساعد البحث",
-    "runtime": "حالة التداول",
+    "agent": "الوكيل",
+    "runtime": "مراقبة التداول",
     "scheduled": "الأتمتة",
-    "reports": "تقارير الاختبار التاريخي",
-    "portfolio": "مراكز الحسابات",
-    "alphaZoo": "بحث العوامل",
+    "reports": "التقارير",
+    "portfolio": "المحفظة",
+    "alphaZoo": "مكتبة ألفا",
     "settings": "الإعدادات",
     "correlation": "ارتباط الأصول",
     "optionsLab": "تحليل الخيارات",
@@ -596,9 +596,9 @@
     "paperTrading": "التداول التجريبي",
     "projects": "مشاريع البحث",
     "researchLab": "مختبر الأبحاث",
-    "researchArtifacts": "مخرجات البحث",
     "autopilot": "التداول الآلي",
-    "portfolioStudio": "استوديو المحفظة"
+    "portfolioStudio": "استوديو المحفظة",
+    "combo": "محفظة الاستراتيجية"
   },
   "projects": {
     "linkEvidence": "ربط بالمشروع",
