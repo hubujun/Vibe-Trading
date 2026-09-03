@@ -4214,7 +4214,6 @@
     "smtp": "Nur Versand prüfen (SMTP)",
     "last": "Letzte Prüfung"
   },
-<<<<<<< HEAD
   "alphaRun": {
     "preparePaper": "Gemeinsames Demokonto vorbereiten",
     "advance": "Zum Fortsetzen paper_id beibehalten und through auf einen abgeschlossenen Handelstag setzen. Kontraktwechsel, Ausübung und passive Orders sind möglich.",
@@ -4283,7 +4282,7 @@
     "fxPnl": "Währungsergebnis",
     "verified": "Wiederholung identisch",
     "mismatch": "Abweichung bei Wiederholung"
-=======
+  },
   "qveris": {
     "title": "QVeris-Tool-Marktplatz",
     "subtitle": "Behalten Sie kostenlose öffentliche Daten als Standard, oder aktivieren Sie kostenpflichtige QVeris-Ausführung für spezielle Datenwerkzeuge.",
@@ -4540,6 +4539,5 @@
     "xrayEmpty": "No X-ray results yet",
     "xrayHint": "Enter assets, weights and prices to analyze portfolio risk",
     "xrayInputTitle": "Holdings X-ray"
->>>>>>> 38fb47de2 (fix(i18n): de.json 补齐 234 个缺失键 (英文兜底))
   }
 }
