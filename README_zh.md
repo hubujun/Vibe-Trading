@@ -273,7 +273,193 @@ vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025 --to
 | 研究历史 | 搜索旧会话并重新打开运行。保存带证据和日期的结论，投资逻辑变化时对照各次修订。 |
 | 运行记录 | 核对回测的数据源、模型、执行记录和指标依据，重新打开成交与净值曲线验证报告中的数字。 |
 
+<<<<<<< HEAD
 ### 券商支持一览
+=======
+```bash
+# 启动后端 API (8899) + 前端 (5899)
+.venv/bin/vibe-trading serve --port 8899 --host 127.0.0.1
+cd frontend && npm run dev
+
+# 每日信号 (所有策略并行)
+bash ~/.hermes/scripts/combo_daily_signal.sh
+
+# 变体回测 (cron 08:45)
+.venv/bin/python -m src.strategy.variant_backtester --max-per-run 20
+
+# 测试
+cd agent && ../.venv/bin/python -m pytest tests/test_macro_events.py tests/test_workbench_routes.py
+
+# 事件日历 (手动维护重大事件)
+vim ~/.vibe-trading/macro_events.json   # {"events":[{"date":"2026-09-15","title":"...","level":"A"}]}
+```
+
+---
+
+## 👥 Shadow Account
+
+Shadow Account 从你自己的交易记录出发，而不是从通用策略模板出发。
+
+上传券商导出，让智能体总结你的交易行为，然后将真实交易路径与基于规则的 shadow strategy 进行对比。
+
+| 步骤 | 智能体输出 |
+|------|------------|
+| **1. 读取交易日志** | 解析来自同花顺、东方财富、富途和 generic CSV 格式的券商导出。 |
+| **2. 生成行为画像** | 持仓天数、胜率、盈亏比、回撤、处置效应、过度交易、追涨和锚定检查。 |
+| **3. 提取你的规则** | 将反复出现的入场/出场行为转化为明确策略画像，而不是空泛总结。 |
+| **4. 运行 shadow** | 回测提取出的规则，并高亮规则违背、过早离场、错过信号和替代交易路径。 |
+| **5. 交付报告** | 生成可检查、可归档或在后续 session 中继续精修的 HTML/PDF 报告。 |
+
+```bash
+vibe-trading --upload trades_export.csv
+vibe-trading run -p "Analyze my trading behavior, extract my shadow strategy, and compare it with my actual trades"
+```
+
+---
+
+## 💼 本地多账户持仓
+
+Web UI 新增只读的 **持仓** 页面，把你选中的券商连接的持仓汇总到一起。数据源是声明了 `account.read` 与 `positions.read` 的只读 profile 的连接实例——在 [Detailed Capabilities](#-detailed-capabilities) 的 **Broker Connectors** 中配置。IBKR 官方 MCP profile 暂时还不能作为数据源。 Robinhood 只读取你从券商账户列表中选定的那一个账户（`vibe-trading connector select-account <id>` 或连接中心），不会回退到默认账户；其股票持仓在报价映射完成前不计价，而同时持有期权、加密货币、期货、事件合约、共同基金或固定收益的账户会被标记为读取失败，而不是只显示股票部分。
+
+| 行为 | 你得到什么 |
+|------|------------|
+| **逐源出处** | 每一笔持仓都标明来自哪个连接，以 USD 计价并给出 CNY 换算。 |
+| **失败的源被排除** | 读取失败的源会作为错误报告并排除在合计之外——绝不沿用上一次的数据——快照本身标记为不完整。 |
+| **不可变快照** | 每次刷新都写入 `~/.vibe-trading/portfolio/portfolio.sqlite3`；不含凭证的设置保存在 `~/.vibe-trading/portfolio.json` 与 `connections.json`。 |
+| **导出与分析** | 支持 CSV 导出，并提供脱敏的 `portfolio_summary` agent 工具，其 `risk_xray_args` 可直接传给 `portfolio_risk_xray`。终端里 `vibe-trading portfolio show` 打印同一份快照（另有 `refresh` / `sources`）。 |
+
+### 面向 AI 的连接器接入
+
+内置 SDK 连接器统一公布机器可读的 onboarding 合同：认证类型、所需凭证字段、可选依赖、安装命令以及只读验证操作。MCP 的 `trading_connections` 会返回同一份合同，持仓页的连接中心则据此自动生成通用表单。合同只包含字段名称，永远不包含凭证值。
+
+终端优先的接入方式如下。密钥由本机 CLI 隐藏输入，不要写入 prompt 或命令行参数：
+
+```bash
+vibe-trading connector setup okx-live-sdk-readonly \
+  --connection-id main-okx \
+  --label "Main OKX"
+```
+
+CLI 会把凭证按连接 ID 保存到系统钥匙串，并执行连接器的只读测试。等价的网页流程是：**持仓 → 管理账户 → 打开连接中心 → 选择模板 → 保存到钥匙串 → 测试连接**。MCP 读取工具可以传入 `connection_id`，程序会在本机解析对应凭证，因此密钥不会经过 MCP。现有 `~/.vibe-trading/<connector>.json` 与环境变量配置继续作为兼容回退；一旦某个连接拥有完整的钥匙串凭证，就不会与其他账户的旧配置混用。
+
+不要把券商 API Key 粘贴进 AI 对话。AI 负责选择连接器、安装声明的依赖和解释诊断；密钥只在本机终端隐藏输入或本地连接表单中填写。
+
+你自己安装的只读连接器留在仓库之外的 `~/.vibe-trading/connectors/<name>/`：一个 `connector.json` manifest，加一个实现 `check_status` / `get_account_snapshot` / `get_positions` 的 `adapter.py`。声明了任何写能力的 manifest 会被拒绝。
+
+```bash
+vibe-trading connector init my-broker --destination /tmp
+vibe-trading connector validate /tmp/my-broker
+vibe-trading connector install /tmp/my-broker
+```
+
+它们的凭证通过 `pip install "vibe-trading-ai[keyring]"` 存入操作系统钥匙串（macOS Keychain、Windows Credential Manager、Linux Secret Service），不会写进配置文件。这条路径上的任何东西都不能下单或撤单。
+
+---
+
+## 🧪 Research Workflow
+
+多数运行都会遵循同一条证据路径：路由请求、加载正确的市场上下文、执行工具、验证输出，并保持 artifacts 可检查。
+
+| 层 | 发生什么 |
+|----|----------|
+| **Plan** | 选择相关金融 skills、tools、数据源，以及在有帮助时选择 swarm preset。 |
+| **Ground** | 通过可用 loader 拉取 A 股、港股/美股/加拿大/英国股票、加密、期货、外汇、文档或网页上下文。 |
+| **Execute** | 生成可测试的策略代码，运行工具，并使用匹配的回测引擎或分析工作流。 |
+| **Validate** | 在适用时加入指标、benchmark comparison、Monte Carlo、Bootstrap、Walk-Forward、run cards 和 warnings。 |
+| **Deliver** | 返回报告、artifacts、tool traces，以及面向 TradingView、TDX、MetaTrader 5、MCP clients 或后续 sessions 的导出。 |
+
+---
+
+## 📡 数据源与智能 Fallback
+
+一次 `get_market_data` 调用，**30 个行情数据源**（其中 **QVeris** 是可选的付费市场）。设 `source: "auto"`——loader 按符号自动选源，再沿按 **被封 IP 风险** 排序的同市场链向下走（永不封的公开源在前，限速 / 需 key 的在后）。零配置，无单点故障。
+
+| Source | Markets | Auth | Role |
+|--------|---------|------|------|
+| `tencent` · `mootdx` | A-share + HK | none | never IP-banned (`mootdx` = 通达信 TCP) |
+| `baidu` | A股 | 无需 | 百度股市通日线，排在 `mootdx` 之后进入 A 股链 |
+| `eastmoney` | A / US / HK | none | OHLCV + deep fundamentals & flow tools (throttled) |
+| `baostock` · `akshare` | A (+ US/HK/futures/macro/fx) | none | free fallbacks |
+| `tushare` | A / HK / futures / fund / macro | token | richest A-share |
+| `gildata` | A-share | token (Settings / `GILDATA_TOKEN`) | Hundsun Juyuan (恒生聚源) commercial feed — forward-adjusted dailies, joins the A-share chain tail |
+| `yahoo` | 美股 / 港股 / 加拿大 / 英国 | none | direct chart/quotes/options；TSX `.TO` / TSXV `.V`；LSE `.L` 按明示币种归一化 |
+| `sina` · `stooq` | 美股 | none | K-line to 1984 · EOD CSV |
+| `yfinance` | 美股 / 港股 / 加拿大 / 英国 | none | wrapper；TSX `.TO` / TSXV `.V`；LSE `.L` 遵守同一 GBP/GBp 合同 |
+| `longbridge` | 美股 / 港股 | App Key + App Secret + Access Token | 可选历史 OHLCV 数据源；需安装可选 SDK |
+| `finnhub` · `alphavantage` · `tiingo` · `fmp` | US | key | optional providers |
+| `qveris` | 全球多资产 | key · credits | **付费市场** — 一把 key 通 63+ 家（仅显式选用，绝不进 auto 链） |
+| `nobitex` · `wallex` | 加密（伊朗托曼计价对） | 无 | 公开 UDF 端点；**仅显式选用** —— 它们是唯二以托曼计价的源，绝不进 crypto 链，以免用 USDT 计价的序列冒名顶替 |
+| `okx` · `ccxt` · `binance` | crypto | none | OKX + 100+ exchanges + Binance 历史 / USD-M 永续 |
+| `dune` | 加密（链上） | key（`DUNE_API_KEY`） | Dune Analytics 链上指标，供 autopilot 因子流水线使用 |
+| `futu` | HK / A | OpenD | optional local FutuOpenD |
+| `mt5` | 外汇 / 贵金属 | MT5 终端 | MetaTrader 5（Exness 风格）外汇 / 贵金属行情，1m–1D |
+| `tickerall` | 外汇 / 贵金属 | key + 账户（只读） | 同一家券商的 MT5 数据源，**托管** —— 无需本地终端，任意操作系统（仅显式选用，绝不进 auto 链） |
+| `pykrx` | 韩国（KRX：KOSPI/KOSDAQ） | 无 | `.KS` / `.KQ` 的 KOSPI / KOSDAQ 日线（可选 `krx` extra） |
+| `india_broker` | 印度（NSE/BSE） | 券商登录 | 只读 Zerodha / Shoonya / Dhan bars，服务 `.NS` / `.BO`（fallback 链尾） |
+| `local` | any | none | your own CSV / Parquet / DuckDB via `local:` prefix |
+
+**Fallback 链（按被封 IP 风险排序）：**
+
+- **A股** → `tencent` · `mootdx` · `baidu` · `eastmoney` · `baostock` · `akshare` · `tushare` · `gildata` · `local`
+- **美股** → `yahoo` · `stooq` · `sina` · `eastmoney` · `yfinance` · `tiingo` · `fmp` · `finnhub` · `alphavantage` · `longbridge` · `akshare` · `local`
+- **港股** → `tencent` · `eastmoney` · `yahoo` · `futu` · `akshare` · `yfinance` · `tushare` · `longbridge` · `gildata` · `local`
+- **印度（NSE/BSE）** → `yahoo` · `yfinance` · `india_broker` · `local`
+- **韩国（KOSPI/KOSDAQ）** → `pykrx` · `yahoo` · `yfinance` · `local`
+- **指数** → `yahoo` · `yfinance` · `gildata` · `local`
+- **英国（LSE）** → `yahoo` · `yfinance` · `local` *（仅接受明示为 GBP/GBp 的报价）*
+- **加密** → `okx` · `binance` · `ccxt` · `yfinance` · `local`
+- **外汇 / 贵金属** → `mt5` · `akshare` · `yfinance` · `local`
+- **加拿大 / 越南 / 阿根廷** → `yahoo` · `yfinance` · `local`
+- **国内期货** → `akshare` · `local` &nbsp;·&nbsp; **基金** → `tushare` · `akshare` · `local` &nbsp;·&nbsp; **宏观** → `akshare` · `tushare` · `local`
+
+### 显式使用长桥
+
+Longbridge 是可选的美股/港股历史 OHLCV 数据源。安装 SDK：
+
+```bash
+pip install "vibe-trading-ai[longbridge]"
+```
+
+在 `.env` 配置三个凭证：
+
+```dotenv
+LONGBRIDGE_APP_KEY=...
+LONGBRIDGE_APP_SECRET=...
+LONGBRIDGE_ACCESS_TOKEN=...
+```
+
+回测时在 `config.json` 指定：
+
+```json
+{
+  "codes": ["QQQ.US"],
+  "start_date": "2025-01-01",
+  "end_date": "2025-01-10",
+  "interval": "1D",
+  "source": "longbridge"
+}
+```
+
+与 Agent 对话时可以直接说：**“用长桥获取 QQQ.US 的历史行情。”** 显式指定数据源与 `source: "auto"` 不同；`auto` 仍按正常的同市场 fallback 链选择数据源。
+
+除 OHLCV 外，**22 个只读数据工具**深入基本面与资金面——资金流、龙虎榜、北向、两融、大宗交易、股东户数、解禁、板块、研报、新闻、SEC 文件、财务报表、期权链、个股档案、全市场筛选、代码搜索、宏观、问财、机构持仓（13F）、ETF 穿透、预测市场、论文检索——全部经 MCP 暴露。显式 `local:` 源永不静默 fallback 到网络源。
+
+<!-- QVERIS-START -->
+### 💎 可选付费数据 — QVeris
+
+<img src="https://www.qveris.com/logo-color.png" alt="QVeris" height="36">
+
+**数据可走免费，也可按需上付费。** 默认仍是 23 个内置免费源：自动 fallback、无需 key、无成本。通过 QVeris 可用一个 key 解锁 63+ provider、10,000+ capabilities（per QVeris），覆盖期权 Greeks、高级基本面、中国/港股/全球数据、宏观、加密、新闻与 filings；失败调用不扣费。入口在 Settings → QVeris 或 `vibe-trading data mode paid`。
+
+*QVeris 披露：通过 [Vibe-Trading 推荐链接](https://qveris.ai/?ref=Vyjjo5G_1cAHJA) 注册可额外获得 **1,000 积分**，同时支持本项目。*
+<!-- QVERIS-END -->
+
+---
+
+## 🔩 Detailed Capabilities
+
+为保持主 README 易读，详细清单折叠在下方。需要检查可用构件时可展开查看。
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 <details>
 <summary>按券商比较只读、模拟盘和实盘</summary>
@@ -313,6 +499,213 @@ vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025 --to
 
 ## 🎬 演示
 
+<<<<<<< HEAD
+=======
+1. **编写 loader** —— 新建 `agent/backtest/loaders/<name>_loader.py`，写一个满足
+   `DataLoaderProtocol` 的类（duck-typed，无需基类），并打上 `@register`：
+
+   ```python
+   import pandas as pd
+   from backtest.loaders.registry import register
+
+   @register
+   class DataLoader:
+       name = "mysource"            # the value you pass as source=
+       markets = {"us_equity"}      # a_share/us_equity/hk_equity/crypto/futures/fund/macro/forex
+       requires_auth = False
+
+       def is_available(self) -> bool:
+           return True              # token present? network reachable?
+
+       def fetch(self, codes, start_date, end_date, *, interval="1D", fields=None):
+           # return {symbol: DataFrame indexed by trade_date,
+           #         columns: open, high, low, close, volume}
+           ...
+   ```
+
+2. **注册模块** 让 `@register` 生效 —— 把 `"backtest.loaders.<name>_loader"` 加进
+   `agent/backtest/loaders/registry.py` 的 `_loader_modules`。
+3. **放行名称** 通过配置校验 —— 把 `"mysource"` 加进 `agent/backtest/runner.py`
+   的 `_VALID_SOURCES`。
+4. *（可选）* 把它放进 `registry.py` 中某个市场的 `FALLBACK_CHAINS`，让
+   `source="auto"` 也能命中它。
+5. **使用** —— 在回测配置里写 `source="mysource"`，或经 CLI / agent 调用。
+
+> **实时 ticks / 盘口深度不在 loader 范围内** —— loader 层只负责 point-in-time
+> 历史 K 线。实时行情走 broker connector：加密用 `okx` / `binance` / `ccxt`，
+> 股票用 `futu` / `tiger`。
+
+</details>
+
+<details>
+<summary><b>Broker Connectors</b> <sub>19 家券商——读取 + 模拟盘，支持的券商可受约束实盘</sub></summary>
+
+连接器优先（connector-first）的配置档。多数连接器支持读取 + 模拟盘下单 —— IBKR 只读，Robinhood 只有实盘（没有模拟盘），Scalable Capital 只读（完全没有模拟盘账户），mStock（印度）经 Type B REST 只读实盘（没有模拟盘账户），Trading 212 与 Toss Securities 连模拟盘下单也一律拒绝；实盘下单受用户定义的 mandate 约束（标的白名单、下单规模 / 敞口上限、每日交易次数上限、即时 kill switch），且从不托管资金——由券商执行。下单类工具不经 MCP 暴露（仅 agent + CLI）。研究 / 回测路径在结构上被隔离，无法触达任何实盘端点。
+
+| Broker | 市场 | 能力 |
+|--------|------|------|
+| **IBKR** | global | 本地 TWS / Gateway，只读 |
+| **Robinhood** | US | Agentic MCP（桌面 OAuth）——读取股票 + 受约束股票实盘下单；不支持期权下单 |
+| **Scalable Capital** | DE / EU | Agentic MCP（桌面 OAuth）——完全只读；没有模拟盘账户 |
+| **mStock** | 印度（NSE/BSE） | 分别读取持仓和净头寸；不支持组合汇总或下单 |
+| **Tiger** | US / HK / A | 读取 + 模拟盘 + 受约束实盘 |
+| **Alpaca** | US | 读取 + 模拟盘 + 受约束实盘（+ TAP 密钥隔离模式） |
+| **OKX** · **Binance** | crypto | 读取 + 模拟盘 + 受约束实盘 |
+| **Futu** | HK / US / A | 读取 + 模拟盘 + 受约束实盘 |
+| **eToro** | global | 读取 + 模拟盘 + 受约束实盘（Public API；demo 密钥在结构上只能访问 `/demo` 路径，另支持跟单交易流程） |
+| **MetaTrader 5** | forex / CFD | 读取 + 模拟盘 + 受约束实盘（Exness 风格；demo ⇔ 模拟盘身份守卫） |
+| **KIS** | 韩国 (KOSPI/KOSDAQ) | 读取 + 真实模拟盘（모의투자，独立主机上的真实券商侧沙盒）——该市场的实盘下单尚未接入 |
+| **Longbridge** · **Dhan** · **Shoonya** · **Zerodha** · **Upbit** | US / HK · India (NSE/BSE) · 韩国 (crypto) | 仅读取 + 模拟盘——无运行时模拟/实盘判别标识，因此实盘下单被硬拒 |
+| **Trading 212** · **Toss Securities** | UK / EU · 韩国/美国 | 完全只读——`place_order` / `cancel_order` 连模拟盘也硬拒（无可验证的沙盒） |
+
+模拟盘与实盘的区分是**每家券商的结构性运行时守卫**（account-id 格式、host 隔离、demo 标志或交易环境），绝非 agent 能翻转的配置开关。不暴露此类判别标识的券商一律封顶为模拟盘 + 只读。
+
+</details>
+
+<details>
+<summary><b>Preset Trading Teams</b> <sub>30 个 swarm presets</sub></summary>
+
+- 🏢 30 个开箱即用的智能体团队
+- ⚡ 预配置金融工作流
+- 🎯 投资、交易与风险管理 presets
+
+| Preset | 工作流 |
+|--------|--------|
+| `investment_committee` | 多空辩论 → 风险审查 → PM 最终决策 |
+| `global_equities_desk` | A 股 + 港/美股 + 加密研究员 → 全球策略师 |
+| `crypto_trading_desk` | Funding/basis + liquidation + flow → 风险经理 |
+| `earnings_research_desk` | 基本面 + 预期修正 + options → 财报策略师 |
+| `macro_rates_fx_desk` | 利率 + 外汇 + 商品 → 宏观 PM |
+| `quant_strategy_desk` | 筛选 + 因子研究 → 回测 → 风险审计 |
+| `technical_analysis_panel` | 经典 TA + Ichimoku + harmonic + Elliott + SMC → 共识 |
+| `risk_committee` | 回撤 + 尾部风险 + regime review → 审批 |
+| `global_allocation_committee` | A 股 + 加密 + 港/美股 → 跨市场配置 |
+
+<sub>另有 20+ 专业 presets，可运行 vibe-trading --swarm-presets 查看全部。
+
+</sub>
+
+</details>
+
+<details>
+<summary><b>Alpha Zoo</b> <sub>622 个预置 alpha，覆盖 7 个家族</sub></summary>
+
+- 🧬 522 个横截面 alpha，算子层即禁用 lookahead
+- 📈 一条 CLI 命令完成 IC + IR + alive/reversed/dead 分类
+- 🔬 AST 纯函数门禁 + 300 行 lookahead 哨兵测试 + `pytest-socket` 网络阻断
+- 📦 Qlib 部分附 Apache-2 出处声明；每个 zoo 一份 `LICENSE.md`，声明公式属于数学内容
+- 🤝 社区 PR 走 Developer Certificate of Origin (DCO) 签名流程
+
+| Zoo | 数量 | 来源 | 许可 |
+|-----|------|------|------|
+| **qlib158** | 154 | Microsoft Qlib `Alpha158`（Apache-2.0，锁定 commit） | Apache-2.0 |
+| **alpha101** | 101 | Kakushadze (2015), "101 Formulaic Alphas", arXiv:1601.00991 | 公式属于数学内容 |
+| **gtja191** | 191 | 国君证券 (2014)《191 个短周期交易型 alpha 因子》研报 | 公式属于数学内容 |
+| **academic** | 12 | Fama-French 5 因子 + Carhart 动量（基于价格的代理实现） + Jegadeesh reversal + George-Hwang 52-week-high + Amihud illiquidity + Harvey-Siddique skew + Frazzini-Pedersen betting-against-beta + correlation-rewiring 稳定性 | 公开学术文献 |
+| **fundamental** | 4 | PIT 安全的 SEC company facts——盈利收益率、ROE、毛利率因子、资产增长（按 filed-date 锚定） | 公开财务数据 |
+| **crypto** | 9 | 永续合约衍生品信号（资金费率、OI 变化、OI-价格背离、成交量比、振幅）+ 链上估值与资金流（NVT、MVRV z-score、活跃地址、交易所净流入） | 公开行情与链上数据 |
+
+运行 `vibe-trading alpha list` 浏览全部因子，`vibe-trading alpha show <id>` 查看公式与源码，`vibe-trading alpha bench --zoo X --universe Y --period Z` 给一整个 zoo 打分，`vibe-trading alpha compare --all` 并排对比各个 zoo。
+
+</details>
+
+<details>
+<summary><b>Backtest Engines</b> <sub>10 个引擎 + options portfolio，跨市场 composite</sub></summary>
+
+| 引擎 | 市场 | 说明 |
+|------|------|------|
+| **ChinaA** | A 股 | T+1、涨跌停、pre-ST 筛选 |
+| **GlobalEquity** | 美股 / 港股 / 加拿大 / 英国 | 支持日内往返；按市场应用手数、最小价位、结算币种和成本 |
+| **IndiaEquity** | 印度（NSE/BSE） | T+1、熔断带、config 驱动的 STT / 印花税 / SEBI / GST 成本栈 |
+| **KoreaEquity** | 韩国（KRX：KOSPI/KOSDAQ） | 只做多，统一最小价位网格上于成交时刻判定 ±30% 涨跌停，2026 年 0.20% 证券交易税 |
+| **VietnamEquity** | 越南（HOSE） | 只做多，T+2 交收锁定，10/50/100 越南盾最小价位网格上 ±7% 涨跌停，100 股整手，0.1% 卖出方税 |
+| **Crypto** | 加密现货 / USD-M 永续 | 资金费结算、成交价/标记价分离 |
+| **ChinaFutures** · **GlobalFutures** | 期货 | 保证金、合约乘数 |
+| **Forex** | 外汇 / 贵金属 | 经 `mt5` loader |
+| **Composite** | 跨市场 | 跨市场共享单一资金池（`source="auto"`） |
+| **options_portfolio** | 期权 | 多腿、Greeks、payoff/scenario |
+
+Bar 周期：1m / 5m / 15m / 30m / 1H / 4H / 1D，以及由日线合成的周线 / 月线（1W / 1M）。15 项指标 + benchmark 对比，**5 个组合优化器**（equal-volatility / risk-parity / mean-variance / max-diversification / turnover-aware），以及 3 个验证工具（Monte Carlo / Bootstrap / Walk-Forward）。
+
+</details>
+
+<details>
+<summary><b>Quant Library</b> <sub>24 个模块 308 个经测试的函数，四条通路皆可调用</sub></summary>
+
+`src/quantlib` 为 agent 需要的每一块金融数学各提供**一份**经测试的实现。skill 现在是
+**import** 这些函数，而不再把公式抄在 markdown 代码块里——如果你在某个 `SKILL.md`
+里发现了定价公式，那是 bug，不是范式。
+
+| 模块 | 覆盖内容 |
+|------|----------|
+| `options` | Black-Scholes 定价 + greeks、隐含波动率反解 |
+| `fixedincome` | 债券数学、Nelson-Siegel / Svensson 曲线拟合 |
+| `credit` | Altman Z-score、Merton / KMV 违约距离 |
+| `timeseries` | 平稳性、协整、GARCH、bootstrap |
+| `risk` · `var_backtest` | VaR / CVaR / EVT 及其回测 |
+| `attribution` | Brinson-Fachler 归因分解 |
+| `performance` · `fundmath` | TWR / MWR / Modified Dietz；XIRR / MOIC / DPI / TVPI |
+| `factormodel` · `eventstudy` | 因子回归、事件研究 |
+| `multipletesting` · `crossvalidation` | 去偏显著性、purged CV |
+| `impact` | 市场冲击模型 |
+| `volatility` | Heston (1993) 随机波动率定价 |
+| `portfolio` | 分层风险平价（HRP）配置 |
+| `copula` | 高斯与阿基米德 Copula |
+| `microstructure` | VPIN、Roll 价差、Amihud 非流动性、Kyle lambda |
+
+只读工具 `quantlib_call` 用一份契约触达全部函数，因此在 `bash` 被关闭的 CLI、Web UI、
+REST API 与 MCP 上金融数学照样可用。它在结构上**不是 shell**——模块白名单、只按 `__all__` 分派、
+`export_*` 一律拒绝。计量经济学部分需要 `stats` 额外依赖
+（`pip install "vibe-trading-ai[stats]"`），相关函数惰性导入并会告诉你缺哪个。
+
+</details>
+
+<details>
+<summary><b>估值与机构研究</b> <sub>DCF、可比公司、三表联动，以及六个研究命令</sub></summary>
+
+一个拒绝自行编造输入的估值引擎。`contracts.py` 里只有一条规则：**输入缺失就让模型
+「不可运行」，绝不静默填默认值**——估值模型里的每一个默认值，都是披着常量外衣的观点。
+
+| 模型 | 值得知道的行为 |
+|------|----------------|
+| `run_dcf` | FCFF 桥、WACC 构建、期中折现、净债务桥、WACC×g 敏感性网格。双终值法：两种方法互相用对方的隐含倍数与隐含 g 交叉校验 |
+| `run_comps` | EV 桥、LTM + 日历年归一、倍数矩阵。分母非正的可比公司会被**剔除并报告**，绝不作为负倍数混进均值 |
+| `threestatement` | 联动预测，带硬性平衡断言、显式循环贷 plug，以及必须收敛否则抛错的利息↔负债循环迭代 |
+
+产出物按输入哈希并做版本化，支持 xlsx / pptx 导出。
+
+六个 slash 命令驱动工作流——`/comps` `/dcf` `/attrib` `/memo` `/earnings` `/screen`
+——每个都自带步骤骨架和一个**算术自洽**的样例（Brinson 分解精确加总为主动收益；
+盈利桥精确加总为 EPS 变动）。`investor-lenses` skill 把知名投资人的推理框架叠加成
+分析透镜：每个透镜是一套操作规程——优先信号、否决条件、常见误用——而不是人物传记，
+且不指定任何工具。
+
+在 bar 之外，`src/entities` 摄入不规则日期的现金流（NAV、capital call、票息），
+`cashflow_performance` 在其上给出 XIRR / MOIC / DPI / TVPI / TWR / Modified Dietz / MWR。
+这条通路刻意与 bar 引擎**平行**，以确保 `nav` 列永远不会流进 bar 引擎被当成收盘价定价。
+
+</details>
+
+<details>
+<summary><b>治理与审计链</b> <sub>回答「那个数字是哪套方法算出来的？」</sub></summary>
+
+每次运行都会写一份 **manifest**，对 prompt、skill 内容、工具注册表和依赖包版本做哈希，
+因此一个月前产出的数字仍能追溯到当时确切的方法学。
+
+**审计账本**把每条记录链到前一条的哈希并 fsync，因此篡改或删除记录是可检出的——
+即使一次编辑同时重算了自己的哈希，也会在下一条记录处被 `prev_hash_mismatch` 抓到。
+时间戳一律由调用方传入，本模块不调用 `datetime.now()`。
+
+trace 脱敏是**分 sink 的**：工具调用参数与实时审计账本走 fail-closed sink，`content`
+保持脱敏；工具结果 sink 才释放 `content`，并对其字符串叶子做模式清洗。两个 sink 都
+永不释放 `env`。
+
+</details>
+
+## 🎬 Demo
+
+<div align="center">
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 <table>
 <tr><th width="50%">Web · 从提问到回测</th><th width="50%">CLI · 交互终端</th></tr>
 <tr>
@@ -401,7 +794,469 @@ MCP 客户端可通过 stdio 启动同一个包。在 Claude Desktop 的 `claude
 
 其他客户端和自定义输出目录见 [MCP 配置](guides/mcp.md)。
 
+<<<<<<< HEAD
 ## 🏛 生态项目
+=======
+添加到 `claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><b>OpenClaw</b></summary>
+
+添加到 `~/.openclaw/config.yaml`：
+
+```yaml
+skills:
+  - name: vibe-trading
+    command: vibe-trading-mcp
+```
+
+</details>
+
+<details>
+<summary><b>Cursor / Windsurf / other MCP clients</b></summary>
+
+```bash
+vibe-trading-mcp                   # stdio (default)
+vibe-trading-mcp --transport http  # Streamable HTTP (spec default) at /mcp
+vibe-trading-mcp --transport sse   # legacy SSE (deprecated)
+```
+
+</details>
+
+**暴露的 MCP tools（81）：** `list_skills`, `load_skill`, `start_research_goal`, `get_research_goal`, `add_goal_evidence`, `update_research_goal_status`, `backtest`, `factor_analysis`, `alpha_zoo`, `alpha_bench`, `analyze_options`, `analyze_options_payoff`, `pattern_recognition`, `read_url`, `read_document`, `web_search`, `write_file`, `read_file`, `read_run_artifact`, `list_strategies`, `query_strategies`, `get_strategy_evidence`, `refresh_strategy_evidence`, `adapt_strategy`, `list_swarm_presets`, `run_swarm`, `get_market_data`, `get_fund_flow`, `get_dragon_tiger`, `get_northbound_flow`, `get_southbound_flow`, `get_margin_trading`, `get_block_trades`, `get_shareholder_count`, `get_lockup_expiry`, `get_sector_info`, `get_research_reports`, `get_stock_news`, `get_sec_filings`, `get_financial_statements`, `get_options_chain`, `get_stock_profile`, `screen_market`, `search_symbol`, `get_macro_series`, `iwencai_search`, `qveris_search`, `qveris_inspect`, `qveris_execute`, `get_institutional_holdings`, `etf_holdings`, `prediction_market`, `research_papers`, `get_swarm_status`, `get_run_result`, `list_runs`, `reap_stale_runs`, `retry_run`, `analyze_trade_journal`, `extract_shadow_strategy`, `run_shadow_backtest`, `render_shadow_report`, `scan_shadow_signals`, `trading_connections`, `trading_select_connection`, `trading_check`, `trading_account`, `trading_positions`, `trading_orders`, `trading_quote`, `trading_history`, `quantlib_call`, `cashflow_performance`, `orderbook_depth`, `sentiment`, `technical_indicators`, `get_fundamentals`, `get_fund_nav`, `get_cn_macro_series`, `get_cn_announcements`, `search_broker_reports`.
+
+### SWARM 的外部 MCP tools
+
+`run_swarm` 的 worker 可以调用运营方批准的外部 MCP server 工具。在 `VIBE_TRADING_SWARM_AGENT_CONFIG`、`~/.vibe-trading/swarm-agent.json` 或兜底的 `~/.vibe-trading/agent.json` 中配置服务端白名单；然后在 swarm preset 里用本地 MCP 包装名引用远程工具，例如 `mcp_internal_kb_search`。调用方传入的 `variables` 只作为模板数据，无法注入 MCP URL、命令、环境变量或白名单覆盖项。
+
+<details>
+<summary><b>从 ClawHub 安装（一条命令）</b></summary>
+
+```bash
+npx clawhub@latest install vibe-trading --force
+```
+
+> 由于该 skill 引用了外部 API，会触发 VirusTotal 自动扫描，因此需要 `--force`。代码完全开源，可自行检查。
+
+这会将 skill + MCP config 下载到你的智能体 skills 目录。无需 clone。
+
+在 ClawHub 浏览：[clawhub.ai/skills/vibe-trading](https://clawhub.ai/skills/vibe-trading)
+
+</details>
+
+<details>
+<summary><b>OpenSpace — 自进化 skills</b></summary>
+
+全部 90 个 finance skills 都发布在 [open-space.cloud](https://open-space.cloud)，并通过 OpenSpace 的自进化引擎自主演进。
+
+要配合 OpenSpace 使用，请将两个 MCP servers 都加入你的 agent config：
+
+```json
+{
+  "mcpServers": {
+    "openspace": {
+      "command": "openspace-mcp",
+      "toolTimeout": 600,
+      "env": {
+        "OPENSPACE_HOST_SKILL_DIRS": "/path/to/vibe-trading/agent/src/skills",
+        "OPENSPACE_WORKSPACE": "/path/to/OpenSpace"
+      }
+    },
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+OpenSpace 会自动发现全部 90 个 skills，启用 auto-fix、auto-improve 和社区分享。在任意已连接 OpenSpace 的智能体中，可通过 `search_skills("finance backtest")` 搜索 Vibe-Trading skills。
+
+</details>
+
+### MetaTrader 5（Exness 及其他 MT5 券商）
+
+通过官方 `MetaTrader5` 包连接**本地运行的 MT5 终端**（**仅限 Windows**）：
+
+```bash
+pip install "vibe-trading-ai[mt5]"
+```
+
+配置 `~/.vibe-trading/mt5.json`（手动创建，支持的系统上 chmod 600）：
+
+```json
+{
+  "login": 12345678,
+  "password": "...",
+  "server": "Exness-MT5Trial8",
+  "symbol_suffix": "m",
+  "max_order_volume": 1.0,
+  "max_order_notional_usd": 10000
+}
+```
+
+然后：
+
+```bash
+vibe-trading connector use mt5-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector quote EURUSD
+vibe-trading connector history EURUSD
+```
+
+| Profile | 账户 | 订单 |
+|---------|------|------|
+| `mt5-paper-sdk` | demo | 只读 |
+| `mt5-live-sdk-readonly` | real | 只读 |
+| `mt5-paper-trade` | demo | 直接下单（connector 单笔规模护栏生效） |
+| `mt5-live-trade` | real | mandate + kill-switch 门控 |
+
+安全边界：**“paper” 即券商的 demo 账户**，且每次调用都会校验——终端会回传 `account_info().trade_mode` 和登录账号，因此 paper profile 挂到真实资金账户（或反之）会被硬性拒绝。MT5 以**手（lot）**为单位下单（1 lot EURUSD = 100,000 EUR）；live mandate 门控通过 connector 的 USD 计价 hook 为手数定价，且 connector 自身的 `max_order_volume` / `max_order_notional_usd` 护栏在 demo 和 live 上均生效，且在无法为某笔名义金额定价时 fail-closed。对冲账户（Exness 默认）注意：反向订单会**开出一笔对冲仓**——请按 ticket 平仓（用持仓 ticket 调 `trading_cancel_order`），成交会被钉在该持仓上，只能减少敞口。回滚/停机路径：kill switch 阻断新的 live 订单；撤单始终可用并记入审计日志。Mandate 限额以 USD 计；非 USD 账户货币由券商侧按账户货币做保证金强制。
+
+`mt5` 行情 loader（外汇 fallback 链头）共用同一份 `mt5.json`——没有该文件时，它会以只读方式挂到最近使用且已登录的终端。
+
+---
+
+## 🔌 eToro Public API 连接器
+
+通过 API 密钥对（`x-api-key` + `x-user-key`）连接 [eToro Public API](https://builders.etoro.com/) 的模拟盘与实盘账户。模拟与实盘在**结构上**分离：demo 密钥只能访问 `/demo` API 路径。
+
+配置 `~/.vibe-trading/etoro.json`（需自行创建；支持的平台上请 `chmod 600`）：
+
+```json
+{
+  "api_key": "YOUR_PUBLIC_API_KEY",
+  "user_key": "YOUR_USER_KEY",
+  "profile": "paper"
+}
+```
+
+也可以在 `~/.vibe-trading/.env` 里设置 `ETORO_API_KEY` 和 `ETORO_USER_KEY`。
+
+然后：
+
+```bash
+vibe-trading connector use etoro-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector quote BTC
+```
+
+| 配置档 | 账户 | 下单 |
+|--------|------|------|
+| `etoro-paper-sdk` | demo | 只读 |
+| `etoro-live-sdk-readonly` | 实盘 | 只读 |
+| `etoro-paper-trade` | demo | 在 demo 路径上直接下单 |
+| `etoro-live-trade` | 实盘 | 受 mandate + kill switch 约束 |
+
+标的查找走 eToro 的 `internalSymbolFull` 搜索（例如 `BTC` → instrument id `100000`）。交易前请用 `etoro_search_instruments` agent 工具解析代码。
+
+安全边界：模拟与实盘按路径分离且与密钥绑定（`paper_guard: path_separated_key_bound`）。实盘的风险增加类操作（开仓、跟单启动/加仓）需要已授权的 mandate、清晰的未暂停状态，以及一个已验证的 USD 账户用于跟单名义金额的约束。已校验的全部/部分平仓、撤销挂单与跟单平仓在暂停状态下仍可用，并全部记入审计日志。撤销一笔待执行的平仓、以及修改持仓止损止盈是**仅限模拟盘**的：实盘路径 fail-closed，因为这些操作可能增加敞口或额外划转保证金，而 API 数据不足以量化增量 USD 风险。跟单金额以 eToro 账户币种计价，每次跟单启动/调整都需要调用方提供一个 1-35 字符的 URL-safe 引用 id 用于轮询。eToro 专属的写操作工具（`etoro_close_position`、`etoro_copy_*` 等）**仅为 agent 工具**——不经 MCP 或 CLI 暴露。回滚方式：revert 相关 connector commit 或停用配置档；halt 会阻断新的实盘风险增加类操作。
+
+---
+
+## 🔌 从外部 MCP Server 加载工具（MCP Client 模式）
+
+> **这与上面的 MCP Plugin 方向相反。**
+> MCP Plugin 让*其他* agent 调用 Vibe-Trading 的工具。
+> 本节让*内置*的 Vibe-Trading agent 调用*你自己*的外部 MCP server 上的工具。
+
+### 快速开始
+
+创建 `~/.vibe-trading/agent.json`：
+
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "command": "uvx",
+      "args": ["my-mcp-server"]
+    }
+  }
+}
+```
+
+然后运行任意 CLI 命令——普通外部 server 的工具会在本地工具之后自动注入 agent 的注册表：
+
+```bash
+vibe-trading run "use my-server to do X"
+```
+
+### IBKR 官方 MCP 只读探针
+
+Vibe-Trading 可以以只读模式直连 Interactive Brokers 的官方远程 MCP endpoint。在
+`~/.vibe-trading/agent.json` 中加入：
+
+```json
+{
+  "mcpServers": {
+    "ibkr": {
+      "type": "streamableHttp",
+      "url": "https://api.ibkr.com/v1/api/mcp-public",
+      "auth": {
+        "type": "oauth",
+        "scopes": ["mcp.read"],
+        "clientName": "Vibe-Trading",
+        "cacheDir": "~/.vibe-trading/live/ibkr/oauth"
+      },
+      "enabledTools": ["*"]
+    }
+  }
+}
+```
+
+然后启动浏览器 OAuth 流程：
+
+```bash
+vibe-trading connector authorize ibkr-live-official-mcp-readonly
+```
+
+通配符仅对 IBKR 的 `mcp.read` 探针有效。授权该 profile 只是确认拿到了 IBKR 官方只读
+scope；在 IBKR 发布可被安全映射的稳定只读工具名之前，通用的 `trading_account` 与
+`trading_positions` 调用仍保持禁用。若配置中加入 `mcp.write`，必须显式钉死工具白名单，
+并且仍然要过实盘 order guard。
+
+如果 IBKR 下发了预注册的 OAuth client，请在 `auth` 内补上 `clientId` 与 `clientSecret`。
+
+### 交易连接器：最快路径
+
+如果你不想等 IBKR 的 OAuth client 审批，可以直接连本地的 TWS 或 IB Gateway 会话。
+凭证始终留在 IBKR 的桌面端内，Vibe-Trading 只连 `127.0.0.1`，并把它作为一个 connector
+profile 暴露出来。
+
+安装可选 SDK：
+
+```bash
+pip install "vibe-trading-ai[ibkr]"
+```
+
+打开 TWS 模拟盘或 IB Gateway 模拟盘，启用 API socket clients，然后运行：
+
+```bash
+vibe-trading connector list
+vibe-trading connector use ibkr-paper-local
+vibe-trading connector configure ibkr-paper-local --yes
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector orders
+vibe-trading connector quote AAPL
+vibe-trading connector history AAPL --duration "30 D" --bar-size "1 day"
+```
+
+默认本地端口：
+
+| 应用 | 模拟盘 | 实盘只读 |
+|------|--------|----------|
+| TWS | `7497` | `7496` |
+| IB Gateway | `4002` | `4001` |
+
+Agent 暴露的 connector 作用域工具为 `trading_connections`、`trading_select_connection`、
+`trading_check`、`trading_account`、`trading_positions`、`trading_orders`、
+`trading_quote` 和 `trading_history`。实盘券商的原始 MCP 工具**不会**以 `mcp_<broker>_*`
+的形式直接注册。IBKR 的下单工具一个都没有注册。
+
+### 🔐 TAP 模式——凭证完全隔离 + 写操作人工审批
+
+**默认关闭，需显式开启。** 只要下面的 `TAP_*` 变量未设置，connector 的行为与之前完全一致
+（直连券商 SDK），什么都不会变。
+
+[TAP](https://tap.human.tech)（Tool Authorization Protocol）是一个凭证代理：agent 永远拿不到
+券商 API 的明文密钥，而有实质后果的写操作要过**人工审批**。开启 TAP 模式后，**每一次**
+Alpaca 调用——下单、撤单，以及全部读取（account / positions / orders / quote / bars）——都会
+发往 TAP 代理的 `/forward` endpoint，而不是券商 SDK；TAP 在服务端注入真实密钥后再转发上游。
+
+- agent 进程**完全不持有 Alpaca 密钥**，甚至不需要装 `alpaca-py`，因为整条出口都走 TAP。
+  密钥只按名字引用（`<CREDENTIAL:alpaca.key_id>`），由 TAP 替换。
+- **写操作阻塞等待人工审批。** 下单或撤单在有人批准前到不了券商；即使是被 prompt 注入的
+  “立刻买入”也会被扣住，拒绝后它永远不会到达 Alpaca。订单带确定性的 `client_order_id`，
+  所以审批竞态下的重试会被去重，而不是重复下单。
+- **读操作自动放行。** account / positions / orders / quote / bars 都是 GET，TAP 直接转发、
+  不插入人工环节——这是凭证*隔离*（进程内无密钥），不是一道闸，因此几乎没有额外摩擦。
+- TAP 凭证上的 `allowed_hosts` 钉死密钥可被发往哪里，被篡改的目标会在注入前就被拒绝（403）。
+
+**如何开启：**
+
+1. 在 TAP 面板创建一个名为 `alpaca` 的**多字段（multi-secret）**凭证，把 Alpaca 的密钥对
+   放进 `key_id` 和 `secret_key` 两个字段，分配给你的 agent，allowed hosts 填
+   `paper-api.alpaca.markets`（或实盘的 `api.alpaca.markets`）**以及** `data.alpaca.markets`
+   （quote / bars 用的行情主机）。**模拟盘和实盘请用两个独立的 TAP 凭证**（例如
+   `alpaca-paper` / `alpaca-live`，通过 `TAP_ALPACA_CREDENTIAL` 选择），各自把
+   `allowed_hosts` 钉死到自己的 API 主机——这样 TAP 在结构上就拒绝把模拟盘密钥发往实盘主机，
+   反之亦然，模拟/实盘的隔离从头到尾都是清晰的。
+2. 在 `agent/.env` 中加入：
+
+| 变量 | 必填 | 说明 |
+|------|:----:|------|
+| `TAP_PROXY_URL` | 是 | TAP 代理的 base URL（例如 `https://proxy.tap.human.tech`） |
+| `TAP_AGENT_KEY` | 是 | 你的 TAP agent API key（机密） |
+| `TAP_ALPACA_CREDENTIAL` | 否 | Alpaca 使用的 TAP 凭证名（默认 `alpaca`） |
+| `TAP_APPROVAL_TIMEOUT` | 否 | 等待人工决定的秒数（默认 `300`） |
+
+写操作发起后，在你的 TAP 通道（Telegram / 面板）里批准或拒绝。已批准的下单/撤单会转发给
+Alpaca；被拒绝或超时的**永远不会被发出**。
+
+> **已知限制——审批竞态。** 如果人恰好在 `TAP_APPROVAL_TIMEOUT` 边界上批准，TAP 可能已经把
+> 订单转发出去，而轮询这边已经放弃：此时闸门会报错，尽管订单其实已经到了券商，而
+> `max_trades_per_day` 计数会少算一笔。确定性的 `client_order_id` 能保证重试不会把那一单
+> 重复下出去；如果你依赖很紧的每日交易次数上限，遇到 TAP 超时报错后请先查一遍未成交订单
+> 再重试。
+
+**覆盖范围：** Alpaca 的**下单、撤单和全部五个读取**——即整条 connector 出口，所以任何路径上
+进程都不持有密钥。HMAC 签名类券商（Binance / OKX）是后续项（客户端签名不适合纯出口注入）。
+这些 hook 是增量的：它们只活在 Alpaca connector 内部，不改动实盘 mandate 闸门。
+
+### 配置项参考
+
+| 字段 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `type` | string | stdio 可省略；HTTP 必填 | stdio 时省略；URL 类 server 设为 `sse` / `streamableHttp`。 |
+| `command` | string | stdio 必填 | stdio server 要启动的可执行文件。对 `sse` / `streamableHttp` 无效。 |
+| `args` | array | `[]` | 仅 stdio server 的命令行参数。 |
+| `env` | object | `{}` | 仅 stdio server：并入子进程环境的额外环境变量。 |
+| `url` | string | `sse` / `streamableHttp` 必填 | 远程 SSE / streamable HTTP endpoint 的 URL。stdio 不使用。 |
+| `headers` | object | `{}` | 仅 `sse` / `streamableHttp` server 的额外 HTTP header。 |
+| `toolTimeout` | number | `30` | 单次工具调用超时（秒） |
+| `initTimeout` | number | 未设置（`max(toolTimeout, 30)`） | MCP initialize / OAuth 授权超时（秒）。用于浏览器授权较慢的场景，而不必放宽普通工具调用。 |
+| `enabledTools` | array | `["*"]` | 工具白名单。用 `["*"]` 暴露该 server 的全部工具 |
+
+配置文件位置：`~/.vibe-trading/agent.json`（JSON 或 YAML）。
+
+URL 类 transport 必须显式写 `type`。agent 不再根据 URL 后缀在 SSE 与 streamable HTTP 之间猜测。
+
+### 按会话覆盖（API）
+
+通过 API 创建 session 时，可以在 `session.config` 内传 `mcpServers`，仅对该会话扩展或覆盖全局配置：
+
+```json
+{
+  "config": {
+    "mcpServers": {
+      "research-server": {
+        "command": "uvx",
+        "args": ["research-mcp"],
+        "enabledTools": ["search", "fetch"]
+      }
+    }
+  }
+}
+```
+
+### 工具命名
+
+普通远程工具以稳定名称暴露：`mcp_<server>_<tool>`。
+实盘券商的 MCP server 一律留在 `trading_*` connector 表面之后。
+
+如果两个 server 名规范化后得到同一个 ASCII 安全前缀（例如 `foo-bar` 与 `foo_bar` 都变成
+`foo_bar`），系统会在 server 段追加一个确定性哈希后缀以保证名称唯一，并给运营方一条警告：
+
+```
+WARNING: Configured MCP server 'foo-bar' collides with another server after local name
+normalization. Using local tool prefix 'mcp_foo_bar_<hash>_<tool>' to keep generated
+tool names unique. Rename the server in agent config if you want a different prefix.
+```
+
+### v1 限制
+
+| 限制 | 细节 |
+|------|------|
+| Transport | stdio、SSE 与 streamable HTTP |
+| 执行 | 仅串行——MCP 工具不会进入并行只读通道 |
+| 表面 | 仅 tools（v1 不含 resources 与 prompts） |
+| 热重载 | 不支持——改完配置需重启进程 |
+| Swarm 路径 | v1 中 Swarm worker 的注册表内没有 MCP 工具 |
+
+---
+
+## 📁 Project Structure
+
+<details>
+<summary><b>点击展开</b></summary>
+
+```
+Vibe-Trading/
+├── agent/                          # 后端（Python）
+│   ├── cli/                        # CLI 包 —— 交互式 TUI + 子命令
+│   ├── api_server.py               # FastAPI server —— runs、sessions、upload、swarm、SSE
+│   ├── mcp_server.py               # MCP server —— 81 个工具，面向 OpenClaw / Claude Desktop
+│   │
+│   ├── src/
+│   │   ├── agent/                  # ReAct agent 内核
+│   │   │   ├── loop.py             #   5 层上下文压缩 + 读/写工具批处理
+│   │   │   ├── context.py          #   system prompt + 持久记忆自动召回
+│   │   │   ├── skills.py           #   skill loader（90 个内置 + 通过 CRUD 创建的用户 skill）
+│   │   │   ├── tools.py            #   tool 基类 + 注册表
+│   │   │   ├── memory.py           #   每个 run 的轻量 workspace 状态
+│   │   │   ├── frontmatter.py      #   共享的 YAML frontmatter 解析器
+│   │   │   └── trace.py            #   执行 trace 写入器
+│   │   │
+│   │   ├── memory/                 # 跨 session 持久记忆
+│   │   │   └── persistent.py       #   基于文件的记忆（~/.vibe-trading/memory/）
+│   │   │
+│   │   ├── tools/                  # 112 个自动发现的 agent 工具
+│   │   │   ├── backtest_tool.py    #   运行回测
+│   │   │   ├── remember_tool.py    #   跨 session 记忆（save/recall/forget）
+│   │   │   ├── skill_writer_tool.py #  skill CRUD（save/patch/delete/file）
+│   │   │   ├── session_search_tool.py # FTS5 跨 session 搜索
+│   │   │   ├── swarm_tool.py       #   启动 swarm team
+│   │   │   ├── web_search_tool.py  #   DuckDuckGo 网络搜索
+│   │   │   └── ...                 #   bash、文件 I/O、因子分析、期权、alpha 浏览 + 横评等
+│   │   │
+│   │   ├── factors/                # Alpha Zoo —— 7 个家族共 522 个 alpha
+│   │   │   ├── base.py             #   19 个算子（rank/scale/ts_*/delta/decay_linear/safe_div/vwap）
+│   │   │   ├── registry.py         #   纯 AST 元数据加载 + 惰性计算 + sanity 校验
+│   │   │   ├── bench_runner.py     #   IC + alive/reversed/dead 分类
+│   │   │   └── zoo/                #   qlib158 (154) + alpha101 (101) + gtja191 (191) + academic (12) + fundamental (4)
+│   │   │
+│   │   ├── api/                    # FastAPI 路由模块
+│   │   │   └── alpha_routes.py     #   /alpha/list、/alpha/{id}、/alpha/bench、SSE 流
+│   │   │
+│   │   ├── skills/                 # 9 个类别共 90 个 finance skills（每个一份 SKILL.md）
+│   │   ├── swarm/                  # Swarm DAG 执行引擎
+│   │   │   └── presets/            #   30 个 swarm preset YAML 定义
+│   │   ├── session/                # 多轮对话 + FTS5 session 搜索
+│   │   └── providers/              # LLM provider 抽象层
+│   │
+│   └── backtest/                   # 回测引擎
+│       ├── engines/                #   9 个引擎 + 跨市场 composite 引擎 + options_portfolio
+│       ├── loaders/                #   30 个数据源：tushare、okx、nobitex、wallex、binance、yfinance、akshare、baostock、tencent、mootdx、baidu、ccxt、futu、pykrx、local、eastmoney、sina、stooq、yahoo、finnhub、alphavantage、tiingo、fmp、longbridge、mt5、qveris、india_broker、tickerall、gildata、dune
+│       │   ├── base.py             #   DataLoader Protocol
+│       │   └── registry.py         #   Registry + 自动 fallback 链路
+│       └── optimizers/             #   MVO、equal vol、max div、risk parity
+│
+├── frontend/                       # Web UI（React 19 + Vite + TypeScript）
+│   └── src/
+│       ├── pages/                  #   Home、Agent、AlphaZoo、RunDetail、Compare、Correlation、Settings
+│       ├── components/             #   chat、charts、layout
+│       └── stores/                 #   Zustand 状态管理
+│
+├── Dockerfile                      # 多阶段构建
+├── docker-compose.yml              # 一条命令部署
+├── pyproject.toml                  # 包配置 + CLI entrypoint
+├── tools/                          # 仓库级 CI 辅助脚本
+│   └── ci_grep_gates.sh            # 拦截 yaml.load / 商标 / 个股数据泄露
+└── LICENSE                         # MIT
+```
+
+</details>
+
+---
+
+## 🏛 Ecosystem
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 Vibe-Trading 是 **[HKUDS](https://github.com/HKUDS)** 智能体生态的一部分：
 

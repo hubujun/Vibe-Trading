@@ -263,7 +263,111 @@ vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025 --to
 | 調査履歴 | 過去の会話と実行を検索。根拠付きの結論を日付とともに保存し、投資仮説の改訂を比較できます。 |
 | 実行記録 | データソース、モデル、実行ログ、指標の根拠を調べ、約定と資産曲線から報告値を確認します。 |
 
+<<<<<<< HEAD
 ### ブローカー対応表
+=======
+多くの実行は、同じ evidence path をたどります。リクエストを routing し、適切な市場文脈を読み込み、ツールを実行し、出力を検証し、artifacts を確認可能な形で残します。
+
+| レイヤー | 何が起きるか |
+|-------|--------------|
+| **Plan** | 必要な finance skills、tools、data sources、必要に応じて swarm preset を選びます。 |
+| **Ground** | A 株、HK/US/カナダ/英国株式、暗号資産、先物、FX、documents、Web context を利用可能な loaders から取得します。 |
+| **Execute** | テスト可能な strategy code を生成し、tools を実行し、対応する backtest engine または analysis workflow を使います。 |
+| **Validate** | metrics、benchmark comparison、Monte Carlo、Bootstrap、Walk-Forward、run cards、必要な warnings を追加します。 |
+| **Deliver** | TradingView、TDX、MetaTrader 5、MCP clients、後続セッション向けの reports、artifacts、tool traces、exports を返します。 |
+
+---
+
+## 📡 データソースとスマートフォールバック
+
+1 回の `get_market_data` 呼び出しで **30 のマーケットデータソース**（うち **QVeris** はオプションの有料マーケットプレイス）にアクセスできます。`source: "auto"` を指定すれば、loader が銘柄に応じてソースを選び、**IP 規制リスク**の順に並んだ市場別チェーンをたどります。規制を受けない公開ソースを先に、スロットリングや key を要するソースを最後に試します。設定不要、単一障害点なし。
+
+| Source | Markets | Auth | Role |
+|--------|---------|------|------|
+| `tencent` · `mootdx` | A-share + HK | none | never IP-banned (`mootdx` = 通达信 TCP) |
+| `baidu` | A株 | 不要 | 百度股市通の日足。`mootdx` の後ろで A 株チェーンに参加 |
+| `eastmoney` | A / US / HK | none | OHLCV + deep fundamentals & flow tools (throttled) |
+| `baostock` · `akshare` | A (+ US/HK/futures/macro/fx) | none | free fallbacks |
+| `tushare` | A / HK / futures / fund / macro | token | richest A-share |
+| `gildata` | A-share | token (Settings / `GILDATA_TOKEN`) | Hundsun Juyuan (恒生聚源) commercial feed — forward-adjusted dailies, joins the A-share chain tail |
+| `yahoo` | US / HK / カナダ / 英国 | none | direct chart/quotes/options；TSX `.TO` / TSXV `.V`；LSE `.L` は明示通貨で正規化 |
+| `sina` · `stooq` | US | none | K-line to 1984 · EOD CSV |
+| `yfinance` | US / HK / カナダ / 英国 | none | wrapper；TSX `.TO` / TSXV `.V`；LSE `.L` は同じ GBP/GBp 契約に従う |
+| `longbridge` | US / HK | App Key + App Secret + Access Token | optional historical OHLCV source; install the optional SDK |
+| `finnhub` · `alphavantage` · `tiingo` · `fmp` | US | key | optional providers |
+| `qveris` | グローバル・マルチアセット | key · credits | **プレミアムマーケットプレイス** — 1つの key で 63+ providers（明示指定のみ、auto フォールバック対象外） |
+| `nobitex` · `wallex` | 暗号資産（イラン・トマン建てペア） | なし | 公開 UDF エンドポイント。**明示指定のみ** — トマン建ての唯一の供給元であり、USD 建て系列が代役になりうる crypto チェーンには決して加わりません |
+| `okx` · `ccxt` · `binance` | crypto | none | OKX + 100+ exchanges + Binance historical / USD-M perps |
+| `dune` | 暗号資産（オンチェーン） | key（`DUNE_API_KEY`） | Dune Analytics のオンチェーンメトリクス（autopilot の因子パイプライン用） |
+| `futu` | HK / A | OpenD | optional local FutuOpenD |
+| `mt5` | forex / metals | MT5 terminal | MetaTrader 5 (Exness-style) forex / metal bars, 1m–1D |
+| `tickerall` | forex / metals | key + アカウント（読み取り専用） | 同じブローカーの MT5 フィードを**ホスト型**で — ローカル端末不要、OS を問わない（明示指定のみ、auto フォールバックには決して入らない） |
+| `pykrx` | 韓国（KRX：KOSPI/KOSDAQ） | 不要 | `.KS` / `.KQ` の KOSPI / KOSDAQ 日足（任意の `krx` extra） |
+| `india_broker` | インド（NSE/BSE） | ブローカーログイン | `.NS` / `.BO` 向けの読み取り専用 Zerodha / Shoonya / Dhan bars（フォールバックチェーン末尾） |
+| `local` | any | none | your own CSV / Parquet / DuckDB via `local:` prefix |
+
+**フォールバックチェーン（IP 規制リスク順）：**
+
+- **A 株** → `tencent` · `mootdx` · `baidu` · `eastmoney` · `baostock` · `akshare` · `tushare` · `gildata` · `local`
+- **米国株** → `yahoo` · `stooq` · `sina` · `eastmoney` · `yfinance` · `tiingo` · `fmp` · `finnhub` · `alphavantage` · `longbridge` · `akshare` · `local`
+- **香港株** → `tencent` · `eastmoney` · `yahoo` · `futu` · `akshare` · `yfinance` · `tushare` · `longbridge` · `gildata` · `local`
+- **インド株（NSE/BSE）** → `yahoo` · `yfinance` · `india_broker` · `local`
+- **韓国（KOSPI/KOSDAQ）** → `pykrx` · `yahoo` · `yfinance` · `local`
+- **指数** → `yahoo` · `yfinance` · `gildata` · `local`
+- **英国（LSE）** → `yahoo` · `yfinance` · `local` *（GBP/GBp と明示されたクォートのみ）*
+- **暗号資産** → `okx` · `binance` · `ccxt` · `yfinance` · `local`
+- **為替/貴金属** → `mt5` · `akshare` · `yfinance` · `local`
+- **カナダ / ベトナム / アルゼンチン** → `yahoo` · `yfinance` · `local`
+- **中国先物** → `akshare` · `local` &nbsp;·&nbsp; **ファンド** → `tushare` · `akshare` · `local` &nbsp;·&nbsp; **マクロ** → `akshare` · `tushare` · `local`
+
+### Longbridge を明示的に使う
+
+Longbridge は米国株/香港株のヒストリカル OHLCV を提供する任意の loader です。SDK のインストール：
+
+```bash
+pip install "vibe-trading-ai[longbridge]"
+```
+
+`.env` に 3 つの認証情報を設定します：
+
+```dotenv
+LONGBRIDGE_APP_KEY=...
+LONGBRIDGE_APP_SECRET=...
+LONGBRIDGE_ACCESS_TOKEN=...
+```
+
+バックテストでは `config.json` の `source` を指定します：
+
+```json
+{
+  "codes": ["QQQ.US"],
+  "start_date": "2025-01-01",
+  "end_date": "2025-01-10",
+  "interval": "1D",
+  "source": "longbridge"
+}
+```
+
+Agent との対話では明示的に依頼してください：**「Longbridge を使って QQQ.US のヒストリカルデータを取得して」**。この明示指定は `source: "auto"` とは別物で、`auto` は市場ごとの通常のフォールバックチェーンをそのまま使います。
+
+OHLCV にとどまらず、**22 の読み取り専用データツール**がファンダメンタルズと資金フローまで踏み込みます。資金フロー、龍虎榜、北向資金、信用取引、大口取引、株主数、ロックアップ、セクター、調査レポート、ニュース、SEC filings、財務諸表、オプションチェーン、銘柄プロファイル、市場スクリーニング、銘柄検索、マクロ、問財、機関投資家保有（13F）、ETF ルックスルー、予測市場、論文検索まで、すべて MCP 経由で公開されます。明示的な `local:` 銘柄が暗黙のうちにネットワークソースへフォールバックすることは決してありません。
+
+<!-- QVERIS-START -->
+### 💎 オプションのプレミアムデータ — QVeris
+
+<img src="https://www.qveris.com/logo-color.png" alt="QVeris" height="36">
+
+**データは無料ルーティングが標準、必要なときだけプレミアム。** 既定では 23 の内蔵ソースが自動フォールバックし、key も費用も不要です。QVeris を使うと、63+ providers と 10,000+ capabilities（per QVeris）で、オプション Greeks、高度なファンダメンタルズ、中国・香港・グローバルデータ、マクロ、暗号資産、ニュース、filings を補えます。失敗した call は課金されません。Settings → QVeris または `vibe-trading data mode paid` で有効化できます。
+
+*QVeris disclosure: [Vibe-Trading の紹介リンク](https://qveris.ai/?ref=Vyjjo5G_1cAHJA) から登録すると **+1,000 クレジット** が追加付与され、プロジェクトの支援にもなります。*
+<!-- QVERIS-END -->
+
+---
+
+## 🔩 詳細な機能
+
+メイン README を読みやすく保つため、詳細な一覧は以下に折りたたんでいます。利用できる構成要素を確認したいときに開いてください。
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 <details>
 <summary>読み取り・模擬・実取引を比較</summary>
@@ -299,7 +403,226 @@ vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025 --to
 
 </details>
 
+<<<<<<< HEAD
 [プロファイル別の権限](guides/portfolio-and-brokers.md#full-broker-permissions)
+=======
+<details>
+<summary><b>カスタムデータソース</b> <sub>独自の過去 OHLCV loader を登録</sub></summary>
+
+loader を同梱していない市場やベンダーが必要ですか？独自の過去バー loader を追加し、
+`source="<name>"` で選択できます。以下の手順はパッケージのソースを編集するため、
+clone から実行してください（`pip install -e .`）。
+
+1. **loader を書く** —— `agent/backtest/loaders/<name>_loader.py` を作成し、
+   `DataLoaderProtocol` を満たすクラス（duck-typed、基底クラス不要）を定義して
+   `@register` を付けます：
+
+   ```python
+   import pandas as pd
+   from backtest.loaders.registry import register
+
+   @register
+   class DataLoader:
+       name = "mysource"            # the value you pass as source=
+       markets = {"us_equity"}      # a_share/us_equity/hk_equity/crypto/futures/fund/macro/forex
+       requires_auth = False
+
+       def is_available(self) -> bool:
+           return True              # token present? network reachable?
+
+       def fetch(self, codes, start_date, end_date, *, interval="1D", fields=None):
+           # return {symbol: DataFrame indexed by trade_date,
+           #         columns: open, high, low, close, volume}
+           ...
+   ```
+
+2. **モジュールを登録** して `@register` を発火させる —— `agent/backtest/loaders/registry.py`
+   の `_loader_modules` に `"backtest.loaders.<name>_loader"` を追加します。
+3. **名前を許可** して設定バリデーションを通す —— `agent/backtest/runner.py` の
+   `_VALID_SOURCES` に `"mysource"` を追加します。
+4. *（任意）* `registry.py` のある市場の `FALLBACK_CHAINS` に組み込むと、
+   `source="auto"` からも到達できます。
+5. **使う** —— バックテスト設定で `source="mysource"`、または CLI / agent 経由で。
+
+> **リアルタイムの ticks / 板情報（depth）は loader の対象外です** —— loader 層は
+> point-in-time の過去バーのみを扱います。リアルタイム市場データは broker connector
+> を通します：暗号資産は `okx` / `binance` / `ccxt`、株式は `futu` / `tiger`。
+
+</details>
+
+<details>
+<summary><b>ブローカー connectors</b> <sub>19 ブローカー — read + paper、対応先では bounded-live</sub></summary>
+
+connector-first のプロファイル。多くは read + ペーパー口座での発注に対応します —— IBKR は読み取り専用、Robinhood はライブのみ（ペーパー口座なし）、Scalable Capital は読み取り専用（ペーパー口座が存在しません）、mStock（インド）は Type B REST による読み取り専用ライブです（ペーパー口座なし）、Trading 212 と Toss Securities はペーパーを含め発注を一切拒否します。ライブ発注はユーザーが定義した mandate（銘柄許可リスト、発注サイズ / エクスポージャー上限、1 日の取引回数上限、即時 kill switch）で制限され、資金を預かることは一切ありません —— 執行するのはブローカーです。発注系ツールは MCP に公開されません（agent + CLI のみ）。リサーチ / バックテスト経路は構造的にあらゆるライブ endpoint から遮断されています。
+
+| Broker | Markets | Capabilities |
+|--------|---------|--------------|
+| **IBKR** | global | local TWS / Gateway, read-only |
+| **Robinhood** | US | Agentic MCP (desktop OAuth) — 株式の読み取り + 制限付き株式ライブ注文；オプション注文は未対応 |
+| **Scalable Capital** | DE / EU | Agentic MCP (desktop OAuth) — 完全読み取り専用、ペーパー口座なし |
+| **mStock** | インド（NSE/BSE） | 保有銘柄・ネットポジションを別々に読み取り。ポートフォリオ集計・発注不可 |
+| **Tiger** | US / HK / A | read + paper + bounded live |
+| **Alpaca** | US | read + paper + bounded live (+ TAP credential-isolation mode) |
+| **OKX** · **Binance** | crypto | read + paper + bounded live |
+| **Futu** | HK / US / A | read + paper + bounded live |
+| **eToro** | global | read + paper + bounded live（Public API；demo キーは構造上 `/demo` パスにしか到達せず、コピートレードのワークフローにも対応） |
+| **MetaTrader 5** | forex / CFD | read + paper + bounded live (Exness-style; demo ⇔ paper identity guard) |
+| **KIS**（韓国投資証券） | 韓国 (KOSPI/KOSDAQ) | read + 本物のペーパー（모의투자、別ホストの本物のブローカー側サンドボックス）—— このマーケットのライブ発注は未対応 |
+| **Longbridge** · **Dhan** · **Shoonya** · **Zerodha** · **Upbit** | US / HK · India (NSE/BSE) · Korea (crypto) | read + paper only — no runtime paper/live discriminator, so live order placement is hard-refused |
+| **Trading 212** · **Toss Securities** | UK / EU · Korea/US | fully read-only — `place_order` / `cancel_order` hard-refuse even paper (no verified sandbox) |
+
+Paper-vs-live is a **structural per-broker runtime guard** (account-id format, host separation, demo flag, or trade environment), never a config flag the agent can flip. A broker exposing no such discriminator is capped at paper + read-only.
+
+</details>
+
+<details>
+<summary><b>Preset Trading Teams</b> <sub>30 swarm presets</sub></summary>
+
+- 🏢 すぐ使える 30 の agent teams
+- ⚡ 事前構成済みの finance workflows
+- 🎯 投資、トレーディング、リスク管理向け presets
+
+| Preset | Workflow |
+|--------|----------|
+| `investment_committee` | Bull/bear debate → risk review → PM final call |
+| `global_equities_desk` | A-share + HK/US + crypto researcher → global strategist |
+| `crypto_trading_desk` | Funding/basis + liquidation + flow → risk manager |
+| `earnings_research_desk` | Fundamental + revision + options → earnings strategist |
+| `macro_rates_fx_desk` | Rates + FX + commodity → macro PM |
+| `quant_strategy_desk` | Screening + factor research → backtest → risk audit |
+| `technical_analysis_panel` | Classic TA + Ichimoku + harmonic + Elliott + SMC → consensus |
+| `risk_committee` | Drawdown + tail risk + regime review → sign-off |
+| `global_allocation_committee` | A-shares + crypto + HK/US → cross-market allocation |
+
+<sub>さらに 20 以上の specialist presets があります。すべて確認するには vibe-trading --swarm-presets を実行してください。
+
+</sub>
+
+</details>
+
+<details>
+<summary><b>Alpha Zoo</b> <sub>7 つのファミリーに渡る 622 個の 事前構築 quant alpha</sub></summary>
+
+- 🧬 522 個のクロスセクショナル alpha、オペレーター層でルックアヘッドを禁止
+- 📈 IC + IR + alive/reversed/dead 分類を 1 つの CLI コマンドで
+- 🔬 AST 純関数ゲート + 300 行のルックアヘッド sentinel テスト + `pytest-socket` によるネットワーク遮断
+- 📦 Qlib には Apache-2 帰属表示、各 zoo ごとに `LICENSE.md` で formula を数学的内容として宣言
+- 🤝 コミュニティ PR 向け Developer Certificate of Origin (DCO) 署名フロー
+
+| Zoo | 件数 | 出典 | ライセンス |
+|-----|-------|--------|---------|
+| **qlib158** | 154 | Microsoft Qlib `Alpha158`（Apache-2.0、コミット固定） | Apache-2.0 |
+| **alpha101** | 101 | Kakushadze (2015)、"101 Formulaic Alphas"、arXiv:1601.00991 | Formula は数学的内容 |
+| **gtja191** | 191 | 国泰君安 (2014)、「191 短周期取引型 alpha 因子」 | Formula は数学的内容 |
+| **academic** | 12 | Fama-French 5 + Carhart momentum（価格ベースの proxy） + Jegadeesh reversal + George-Hwang 52-week-high + Amihud illiquidity + Harvey-Siddique skew + Frazzini-Pedersen betting-against-beta + correlation-rewiring stability | 公開された学術文献 |
+| **fundamental** | 4 | PIT セーフな SEC company facts — earnings yield、ROE、gross profitability、asset growth（filed-date 基準） | 公開財務データ |
+| **crypto** | 9 | 無期限先物のデリバティブ信号（funding rate、OI change、OI-price divergence、volume ratio、amplitude）+ オンチェーンのバリュエーションとフロー（NVT、MVRV z-score、active addresses、exchange netflow） | 公開市場データとオンチェーンデータ |
+
+`vibe-trading alpha list` で閲覧、`vibe-trading alpha show <id>` で formula + ソース、`vibe-trading alpha bench --zoo X --universe Y --period Z` で zoo 全体をスコアリング、`vibe-trading alpha compare --all` で zoo 同士を並べてランク付けできます。
+
+</details>
+
+<details>
+<summary><b>Backtest Engines</b> <sub>10 engines + options portfolio, cross-market composite</sub></summary>
+
+| Engine | Market | Notes |
+|--------|--------|-------|
+| **ChinaA** | A-share | T+1, price limits, pre-ST filter |
+| **GlobalEquity** | US / HK / カナダ / 英国 | 同一セッション売買、市場別のロット・呼値・決済通貨・コスト |
+| **IndiaEquity** | India (NSE/BSE) | T+1, circuit bands, config-driven STT / stamp / SEBI / GST cost stack |
+| **KoreaEquity** | 韓国（KRX：KOSPI/KOSDAQ） | ロングオンリー、統一呼値グリッド上で ±30% 制限値幅を約定時点に判定、2026 年 0.20% の証券取引税 |
+| **VietnamEquity** | ベトナム（HOSE） | ロングオンリー、T+2 決済ホールド、10/50/100 ドンの呼値グリッド上で ±7% 制限値幅、100 株単元、売却側 0.1% 課税 |
+| **Crypto** | crypto spot / USD-M perps | funding settlements, execution/mark split |
+| **ChinaFutures** · **GlobalFutures** | futures | margin, contract multipliers |
+| **Forex** | FX / metals | via the `mt5` loader |
+| **Composite** | cross-market | one shared capital pool across markets (`source="auto"`) |
+| **options_portfolio** | options | multi-leg, Greeks, payoff/scenario |
+
+Bars: 1m / 5m / 15m / 30m / 1H / 4H / 1D, plus weekly / monthly (1W / 1M, built from daily bars). 15 metrics + benchmark comparison, **5 portfolio optimizers** (equal-volatility / risk-parity / mean-variance / max-diversification / turnover-aware), and 3 validation tools (Monte Carlo / Bootstrap / Walk-Forward).
+
+</details>
+
+<details>
+<summary><b>Quant Library</b> <sub>24 モジュール・308 個のテスト済み関数、すべての経路から呼び出し可能</sub></summary>
+
+`src/quantlib` は、agent が必要とする金融数学のそれぞれについて、テスト済みの実装を
+**1 つだけ**保持します。skill はこれらを **import** するようになり、markdown コード
+ブロックの中に数式を抱え込むことはなくなりました —— `SKILL.md` の中に価格式が住んで
+いたら、それはパターンではなくバグです。
+
+| モジュール | カバー範囲 |
+|-----------|-----------|
+| `options` | Black-Scholes 価格 + greeks、インプライドボラティリティの逆算 |
+| `fixedincome` | 債券数学、Nelson-Siegel / Svensson カーブフィッティング |
+| `credit` | Altman Z-score、Merton / KMV デフォルト距離 |
+| `timeseries` | 定常性、共和分、GARCH、bootstrap |
+| `risk` · `var_backtest` | VaR / CVaR / EVT とそのバックテスト |
+| `attribution` | Brinson-Fachler 要因分解 |
+| `performance` · `fundmath` | TWR / MWR / Modified Dietz、XIRR / MOIC / DPI / TVPI |
+| `factormodel` · `eventstudy` | ファクター回帰、イベントスタディ |
+| `multipletesting` · `crossvalidation` | 多重検定調整、purged CV |
+| `impact` | マーケットインパクトモデル |
+| `volatility` | Heston (1993) 確率的ボラティリティ価格付け |
+| `portfolio` | 階層的リスクパリティ（HRP）配分 |
+| `copula` | ガウス・アルキメデス型コピュラ |
+| `microstructure` | VPIN、Roll スプレッド、Amihud 非流動性、Kyle ラムダ |
+
+読み取り専用の `quantlib_call` ツールが 1 つの契約で全体に到達するため、`bash` が
+無効化されている CLI・Web UI・REST API・MCP でも金融数学が使えます。構造的に shell では
+**ありません** —— モジュール許可リスト、`__all__` のみのディスパッチ、`export_*` は拒否。
+計量経済学の関数は `stats` エクストラ（`pip install "vibe-trading-ai[stats]"`）が必要で、
+遅延インポートして不足しているものを名指しします。
+
+</details>
+
+<details>
+<summary><b>バリュエーションと機関投資家向けリサーチ</b> <sub>DCF・コンプス・三表連動、および六つのリサーチコマンド</sub></summary>
+
+入力を自分で捏造することを拒むバリュエーションエンジンです。`contracts.py` の唯一の
+ルール：**入力が欠けているモデルは実行不能（NOT RUNNABLE）であり、黙ってデフォルト値
+を埋めることはない** —— バリュエーションモデルにおけるあらゆるデフォルト値は、定数の
+衣をまとった意見だからです。
+
+| モデル | 押さえておくべき挙動 |
+|--------|---------------------|
+| `run_dcf` | FCFF ブリッジ、WACC 構築、期央割引、ネットデット・ブリッジ、WACC×g 感応度グリッド。デュアル・ターミナルバリュー：各手法を相手方の含意マルチプルと含意 g で相互検証 |
+| `run_comps` | EV ブリッジ、LTM + 暦年カレンダリゼーション、マルチプル行列。分母が非正のピアは**除外して報告**し、負のマルチプルとして平均に混ぜません |
+| `threestatement` | 連動予測。厳格なバランス検証、明示的なリボルバー・プラグ、収束しなければ raise する金利↔負債の循環反復 |
+
+成果物は入力ハッシュ付きでバージョン管理され、xlsx / pptx にエクスポートできます。
+
+6 つのスラッシュコマンドがワークフローを駆動します —— `/comps` `/dcf` `/attrib`
+`/memo` `/earnings` `/screen` —— それぞれが手順スケルトンと**算術的に整合した**
+ワークトサンプルを備えています（Brinson 分解はアクティブリターンに厳密に合算され、
+業績ブリッジは EPS 差分に厳密に合算されます）。`investor-lenses` skill は著名投資家の
+思考フレームワークを分析オーバーレイとして重ねます：各レンズは優先シグナル・失格条件・
+典型的な誤用からなる運用手順であり、人物伝ではなく、ツール名も指定しません。
+
+バー以外に、`src/entities` が不規則な日付のキャッシュフロー（NAV、キャピタルコール、
+クーポン）を取り込み、`cashflow_performance` が XIRR / MOIC / DPI / TVPI / TWR /
+Modified Dietz / MWR を返します。この経路はバーエンジンとあえて**並行**に設計されており、
+`nav` 列がバーエンジンに届いて終値として値付けされることは決してありません。
+
+</details>
+
+<details>
+<summary><b>ガバナンスと監査証跡</b> <sub>「その数字はどの方法論が生んだのか？」に答える</sub></summary>
+
+すべての実行は、プロンプト・skill の内容・ツールレジストリ・パッケージバージョンを
+ハッシュした **manifest** を書き出します。1 か月前に出た数字も、それを生んだ正確な
+方法論まで遡れます。
+
+**監査台帳**は各レコードを直前のハッシュに連鎖させて fsync するため、レコードの改変や
+削除は検出可能です —— 自分のハッシュを再計算した改変であっても、次のレコードで
+`prev_hash_mismatch` として捕捉されます。タイムスタンプは常に呼び出し側が供給し、
+このモジュールは `datetime.now()` を呼びません。
+
+トレースの秘匿は **sink 単位**です：ツール呼び出しの引数とライブ監査台帳は
+fail-closed sink を使い `content` を秘匿したまま、ツール結果の sink だけが `content` を
+解放し、その文字列リーフをパターン洗浄します。`env` はどちらでも解放されません。
+
+</details>
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 ## 🎬 デモ
 
@@ -389,7 +712,480 @@ MCP クライアントは同じパッケージを stdio で起動できます。
 }
 ```
 
+<<<<<<< HEAD
 他のクライアントと出力先の変更は [MCP 設定](guides/mcp.md)を参照してください。
+=======
+<details>
+<summary><b>Claude Desktop</b></summary>
+
+`claude_desktop_config.json` に追加:
+
+```json
+{
+  "mcpServers": {
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><b>OpenClaw</b></summary>
+
+`~/.openclaw/config.yaml` に追加:
+
+```yaml
+skills:
+  - name: vibe-trading
+    command: vibe-trading-mcp
+```
+
+</details>
+
+<details>
+<summary><b>Cursor / Windsurf / other MCP clients</b></summary>
+
+```bash
+vibe-trading-mcp                   # stdio (default)
+vibe-trading-mcp --transport http  # Streamable HTTP (spec default) at /mcp
+vibe-trading-mcp --transport sse   # legacy SSE (deprecated)
+```
+
+</details>
+
+**公開される MCP tools（81）:** `list_skills`, `load_skill`, `start_research_goal`, `get_research_goal`, `add_goal_evidence`, `update_research_goal_status`, `backtest`, `factor_analysis`, `alpha_zoo`, `alpha_bench`, `analyze_options`, `analyze_options_payoff`, `pattern_recognition`, `read_url`, `read_document`, `web_search`, `write_file`, `read_file`, `read_run_artifact`, `list_strategies`, `query_strategies`, `get_strategy_evidence`, `refresh_strategy_evidence`, `adapt_strategy`, `list_swarm_presets`, `run_swarm`, `get_market_data`, `get_fund_flow`, `get_dragon_tiger`, `get_northbound_flow`, `get_southbound_flow`, `get_margin_trading`, `get_block_trades`, `get_shareholder_count`, `get_lockup_expiry`, `get_sector_info`, `get_research_reports`, `get_stock_news`, `get_sec_filings`, `get_financial_statements`, `get_options_chain`, `get_stock_profile`, `screen_market`, `search_symbol`, `get_macro_series`, `iwencai_search`, `qveris_search`, `qveris_inspect`, `qveris_execute`, `get_institutional_holdings`, `etf_holdings`, `prediction_market`, `research_papers`, `get_swarm_status`, `get_run_result`, `list_runs`, `reap_stale_runs`, `retry_run`, `analyze_trade_journal`, `extract_shadow_strategy`, `run_shadow_backtest`, `render_shadow_report`, `scan_shadow_signals`, `trading_connections`, `trading_select_connection`, `trading_check`, `trading_account`, `trading_positions`, `trading_orders`, `trading_quote`, `trading_history`, `quantlib_call`, `cashflow_performance`, `orderbook_depth`, `sentiment`, `technical_indicators`, `get_fundamentals`, `get_fund_nav`, `get_cn_macro_series`, `get_cn_announcements`, `search_broker_reports`.
+
+### SWARM の外部 MCP tools
+
+`run_swarm` の worker は、運用者が承認した外部 MCP server のツールを呼び出せます。サーバー側の allowlist を `VIBE_TRADING_SWARM_AGENT_CONFIG`、`~/.vibe-trading/swarm-agent.json`、またはフォールバックの `~/.vibe-trading/agent.json` に設定し、swarm preset ではローカル MCP のラッパー名（例：`mcp_internal_kb_search`）でリモートツールを列挙します。呼び出し側が渡す `variables` はテンプレートのデータに留まり、MCP URL・コマンド・環境変数・allowlist の上書きを注入することはできません。
+
+<details>
+<summary><b>ClawHub からインストール（1 コマンド）</b></summary>
+
+```bash
+npx clawhub@latest install vibe-trading --force
+```
+
+> `--force` が必要なのは、skill が external APIs を参照し、VirusTotal の automated scan が起動するためです。コードは完全に open-source で、自由に確認できます。
+
+これにより skill + MCP config が agent の skills directory にダウンロードされます。clone は不要です。
+
+ClawHub で見る: [clawhub.ai/skills/vibe-trading](https://clawhub.ai/skills/vibe-trading)
+
+</details>
+
+<details>
+<summary><b>OpenSpace — self-evolving skills</b></summary>
+
+90 の finance skills はすべて [open-space.cloud](https://open-space.cloud) に公開され、OpenSpace の self-evolution engine を通じて自律的に進化します。
+
+OpenSpace と使うには、agent config に両方の MCP servers を追加してください。
+
+```json
+{
+  "mcpServers": {
+    "openspace": {
+      "command": "openspace-mcp",
+      "toolTimeout": 600,
+      "env": {
+        "OPENSPACE_HOST_SKILL_DIRS": "/path/to/vibe-trading/agent/src/skills",
+        "OPENSPACE_WORKSPACE": "/path/to/OpenSpace"
+      }
+    },
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+OpenSpace は 90 skills を自動検出し、auto-fix、auto-improve、community sharing を可能にします。OpenSpace-connected agent では `search_skills("finance backtest")` から Vibe-Trading skills を検索できます。
+
+</details>
+
+### MetaTrader 5（Exness などの MT5 ブローカー）
+
+公式の `MetaTrader5` パッケージ経由で、**ローカルで稼働中の MT5 terminal** に接続します（**Windows 専用**）:
+
+```bash
+pip install "vibe-trading-ai[mt5]"
+```
+
+`~/.vibe-trading/mt5.json` を設定します（手動で作成し、対応環境では chmod 600 を設定）:
+
+```json
+{
+  "login": 12345678,
+  "password": "...",
+  "server": "Exness-MT5Trial8",
+  "symbol_suffix": "m",
+  "max_order_volume": 1.0,
+  "max_order_notional_usd": 10000
+}
+```
+
+続いて:
+
+```bash
+vibe-trading connector use mt5-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector quote EURUSD
+vibe-trading connector history EURUSD
+```
+
+| Profile | 口座 | 注文 |
+|---------|------|------|
+| `mt5-paper-sdk` | デモ | 読み取り専用 |
+| `mt5-live-sdk-readonly` | リアル | 読み取り専用 |
+| `mt5-paper-trade` | デモ | 直接発注（connector のサイズガードが適用されます） |
+| `mt5-live-trade` | リアル | mandate + kill-switch によるゲート |
+
+安全境界: **「paper」はブローカーのデモ口座**を指し、毎回の呼び出しで検証されます — terminal が `account_info().trade_mode` と login を返すため、リアルマネー口座に接続された paper profile（またはその逆）は強制的に拒否されます。MT5 の注文サイズは**ロット**単位です（1 lot EURUSD = 100,000 EUR）。live の mandate ゲートは connector の USD サイジングフックを通じてロットを USD 換算し、connector 自身の `max_order_volume` / `max_order_notional_usd` ガードはデモと live の**両方**に適用され、名目額を価格換算できない場合は fail-closed になります。ヘッジ口座（Exness の既定）での注意: 反対サイドの注文は**ヘッジを新規に建てます** — ポジションは ticket 指定でクローズしてください（position ticket を指定した `trading_cancel_order`）。これにより deal がそのポジションに固定され、エクスポージャーの削減のみが行われます。ロールバック / 停止経路: kill switch は新規の live 注文をブロックし、キャンセルは引き続き利用可能で監査ログに記録されます。Mandate の上限は USD 建てです。USD 以外の口座通貨の場合は、ブローカー側で口座通貨建ての証拠金として強制されます。
+
+`mt5` マーケットデータ loader（為替フォールバックチェーンの先頭）は同じ `mt5.json` を共有します — ファイルがない場合は、最後に使用されたログイン済み terminal に読み取り専用で接続します。
+
+---
+
+## 🔌 eToro Public API コネクタ
+
+API キーペア（`x-api-key` + `x-user-key`）で [eToro Public API](https://builders.etoro.com/) のデモ口座・リアル口座に接続します。デモとリアルは**構造的に**分離されており、デモキーは `/demo` API パスにしか到達しません。
+
+`~/.vibe-trading/etoro.json` を設定します（自分で作成してください。対応環境では `chmod 600`）：
+
+```json
+{
+  "api_key": "YOUR_PUBLIC_API_KEY",
+  "user_key": "YOUR_USER_KEY",
+  "profile": "paper"
+}
+```
+
+代わりに `~/.vibe-trading/.env` で `ETORO_API_KEY` と `ETORO_USER_KEY` を設定することもできます。
+
+その後：
+
+```bash
+vibe-trading connector use etoro-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector quote BTC
+```
+
+| プロファイル | 口座 | 発注 |
+|-------------|------|------|
+| `etoro-paper-sdk` | デモ | 読み取り専用 |
+| `etoro-live-sdk-readonly` | リアル | 読み取り専用 |
+| `etoro-paper-trade` | デモ | デモパスへの直接発注 |
+| `etoro-live-trade` | リアル | mandate + kill switch によるゲート |
+
+銘柄検索は eToro の `internalSymbolFull` 検索を使います（例：`BTC` → instrument id `100000`）。取引前に `etoro_search_instruments` エージェントツールでティッカーを解決してください。
+
+安全境界：デモとリアルはパス分離かつキー束縛です（`paper_guard: path_separated_key_bound`）。リアルでリスクを増やす操作（新規建て、コピー開始/増額）には、認可された mandate、停止していない明確な状態、そしてコピー名目額を制限するための検証済み USD 口座が必要です。検証済みの全決済・部分決済、未約定注文のキャンセル、コピー終了は停止中でも利用でき、すべて監査ログに記録されます。保留中の決済のキャンセルとポジションのストップ編集は**デモ専用**です。これらはエクスポージャーを増やしたり追加証拠金を移動させたりし得る一方、増分の USD リスクを定量化できるだけの API データがないため、リアル経路は fail-closed になります。コピー金額は eToro 口座通貨建てで、コピーの開始・調整のたびに呼び出し側が 1〜35 文字の URL-safe な参照 id を指定する必要があります。eToro 固有の書き込み系ツール（`etoro_close_position`、`etoro_copy_*` など）は**エージェントツール専用**で、MCP や CLI には公開されません。ロールバック：該当コネクタのコミットを revert するかプロファイルを無効化します。halt は新規のリアル・リスク増加操作をブロックします。
+
+---
+
+## 🔌 外部 MCP Server からツールを読み込む（MCP Client モード）
+
+> **これは上の MCP Plugin とは逆方向です。**
+> MCP Plugin は*他の* agent に Vibe-Trading のツールを呼ばせるものです。
+> 本節は*組み込みの* Vibe-Trading agent が*あなたの*外部 MCP server のツールを呼ぶためのものです。
+
+### クイックスタート
+
+`~/.vibe-trading/agent.json` を作成します：
+
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "command": "uvx",
+      "args": ["my-mcp-server"]
+    }
+  }
+}
+```
+
+あとは任意の CLI コマンドを実行するだけです。通常の外部 server のツールは、ローカルツールの後に
+agent のレジストリへ自動的に注入されます：
+
+```bash
+vibe-trading run "use my-server to do X"
+```
+
+### IBKR 公式 MCP の読み取り専用プローブ
+
+Vibe-Trading は Interactive Brokers の公式リモート MCP endpoint に読み取り専用で直接接続できます。
+`~/.vibe-trading/agent.json` に次を追加します：
+
+```json
+{
+  "mcpServers": {
+    "ibkr": {
+      "type": "streamableHttp",
+      "url": "https://api.ibkr.com/v1/api/mcp-public",
+      "auth": {
+        "type": "oauth",
+        "scopes": ["mcp.read"],
+        "clientName": "Vibe-Trading",
+        "cacheDir": "~/.vibe-trading/live/ibkr/oauth"
+      },
+      "enabledTools": ["*"]
+    }
+  }
+}
+```
+
+続いてブラウザでの OAuth フローを開始します：
+
+```bash
+vibe-trading connector authorize ibkr-live-official-mcp-readonly
+```
+
+ワイルドカードが認められるのは IBKR の `mcp.read` プローブに限られます。この profile を認可しても
+確認できるのは IBKR 公式の読み取り scope へのアクセスまでで、IBKR が安全にマッピングできる安定した
+読み取りツール名を公開するまで、汎用の `trading_account` と `trading_positions` の呼び出しは無効の
+ままです。`mcp.write` を加える設定では、ツールの allowlist を明示的に固定する必要があり、それでも
+ライブ発注ガードを通過します。
+
+IBKR から事前登録済みの OAuth client が発行されている場合は、`auth` の中に `clientId` と
+`clientSecret` を追加してください。
+
+### 取引 connectors：最短ルート
+
+IBKR の OAuth client 承認を待てない場合は、ローカルの TWS または IB Gateway セッションに接続します。
+認証情報は IBKR のデスクトップアプリ内に留まり、Vibe-Trading は `127.0.0.1` に接続して connector
+profile として公開するだけです。
+
+オプションの SDK をインストールします：
+
+```bash
+pip install "vibe-trading-ai[ibkr]"
+```
+
+TWS のペーパートレードまたは IB Gateway のペーパーを開き、API socket clients を有効にしてから実行します：
+
+```bash
+vibe-trading connector list
+vibe-trading connector use ibkr-paper-local
+vibe-trading connector configure ibkr-paper-local --yes
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector orders
+vibe-trading connector quote AAPL
+vibe-trading connector history AAPL --duration "30 D" --bar-size "1 day"
+```
+
+ローカルの既定ポート：
+
+| アプリ | ペーパー | ライブ読み取り専用 |
+|--------|----------|--------------------|
+| TWS | `7497` | `7496` |
+| IB Gateway | `4002` | `4001` |
+
+agent が公開する connector スコープのツールは `trading_connections`、
+`trading_select_connection`、`trading_check`、`trading_account`、`trading_positions`、
+`trading_orders`、`trading_quote`、`trading_history` です。ライブブローカーの生の MCP ツールが
+`mcp_<broker>_*` として直接登録されることはありません。IBKR の発注ツールは一つも登録されません。
+
+### 🔐 TAP モード — 認証情報の完全分離と人間による書き込み承認
+
+**オプトイン、既定はオフ。** 下記の `TAP_*` 変数が未設定なら、connector の挙動はこれまでと完全に
+同じ（ブローカー SDK 直結）で、何も変わりません。
+
+[TAP](https://tap.human.tech)（Tool Authorization Protocol）は認証情報のプロキシです。agent が
+ブローカー API の生のシークレットを持つことはなく、影響のある書き込みは**人間の承認**で gate されます。
+TAP モードを有効にすると、**すべての** Alpaca 呼び出し（発注・キャンセル・および
+account / positions / orders / quote / bars の読み取り）が、ブローカー SDK ではなく TAP プロキシの
+`/forward` endpoint へ送られます。TAP がサーバー側で本物のキーを注入してから上流へ転送します。
+
+- agent プロセスは **Alpaca のキーを一切保持しません**。`alpaca-py` すら不要です。egress 全体が
+  TAP を通るためで、シークレットは名前（`<CREDENTIAL:alpaca.key_id>`）で参照され、TAP が置換します。
+- **書き込みは人間の承認でブロックされます。** 発注もキャンセルも、人が承認しない限りブローカーには
+  届きません。prompt インジェクションによる「今すぐ買え」も保留され、拒否すれば Alpaca に届くことは
+  ありません。注文には決定的な `client_order_id` が付くため、承認レースでの再試行は重複発注ではなく
+  重複排除されます。
+- **読み取りは自動承認。** account / positions / orders / quote / bars は GET であり、TAP は人間の
+  ステップなしに転送します。これは認証情報の*分離*（プロセス内にキーがない）であって gate ではないので、
+  追加の摩擦はほぼゼロです。
+- TAP 認証情報の `allowed_hosts` がキーの送信先を固定するため、改ざんされた宛先は注入前に拒否されます（403）。
+
+**有効化の手順：**
+
+1. TAP ダッシュボードで `alpaca` という名前の**マルチシークレット**認証情報を作成し、Alpaca のキーペアを
+   `key_id` と `secret_key` のフィールドに格納して agent に割り当て、allowed hosts に
+   `paper-api.alpaca.markets`（またはライブの `api.alpaca.markets`）**および** `data.alpaca.markets`
+   （quote / bars が使う市場データホスト）を指定します。**ペーパーとライブには別々の TAP 認証情報**を
+   使ってください（例：`alpaca-paper` / `alpaca-live`、`TAP_ALPACA_CREDENTIAL` で選択）。それぞれの
+   `allowed_hosts` を自分の API ホストに固定すれば、TAP は構造的にペーパーのキーをライブホストへ送ることを
+   拒否し、逆も同様で、ペーパー／ライブの分離が端から端まで明確に保たれます。
+2. `agent/.env` に追加します：
+
+| 変数 | 必須 | 説明 |
+|------|:----:|------|
+| `TAP_PROXY_URL` | はい | TAP プロキシのベース URL（例：`https://proxy.tap.human.tech`） |
+| `TAP_AGENT_KEY` | はい | あなたの TAP agent API キー（シークレット） |
+| `TAP_ALPACA_CREDENTIAL` | いいえ | Alpaca 用の TAP 認証情報名（既定は `alpaca`） |
+| `TAP_APPROVAL_TIMEOUT` | いいえ | 人間の判断を待つ秒数（既定は `300`） |
+
+書き込みが発生したら、TAP のチャンネル（Telegram / ダッシュボード）で承認または拒否します。承認された
+発注・キャンセルは Alpaca へ転送され、拒否またはタイムアウトしたものはエラーを返し、**決して送信されません**。
+
+> **既知の制限 — 承認レース。** ちょうど `TAP_APPROVAL_TIMEOUT` の境界で人が承認した場合、ポーリング側が
+> 既に諦めている一方で TAP が注文を転送してしまうことがあります。この場合、注文はブローカーに届いている
+> のに gate はエラーを報告し、`max_trades_per_day` のカウンタが 1 件少なく数えます。決定的な
+> `client_order_id` により再試行がその注文を二重に出すことは防げますが、1 日の取引回数上限を厳密に運用
+> している場合は、TAP のタイムアウトエラーの後に再試行する前に未約定注文を確認してください。
+
+**スコープ：** Alpaca の**発注・キャンセルと 5 つの読み取りすべて** — つまり connector の egress 全体を
+カバーするため、どの経路でもプロセスはキーを保持しません。HMAC 署名型のブローカー（Binance / OKX）は
+今後の課題です（クライアント側署名は純粋な egress 注入に馴染みません）。これらのフックは追加的で、
+Alpaca connector の内部に閉じており、ライブ mandate ゲートは変更しません。
+
+### 設定リファレンス
+
+| フィールド | 型 | 既定値 | 説明 |
+|------------|----|--------|------|
+| `type` | string | stdio では推論、HTTP では必須 | stdio では省略、URL ベースの server では `sse` / `streamableHttp` を指定。 |
+| `command` | string | stdio では必須 | stdio server で起動する実行ファイル。`sse` / `streamableHttp` では無効。 |
+| `args` | array | `[]` | stdio server 専用のコマンドライン引数。 |
+| `env` | object | `{}` | stdio server 専用。サブプロセスの環境にマージされる追加の環境変数。 |
+| `url` | string | `sse` / `streamableHttp` では必須 | リモート SSE / streamable HTTP endpoint の URL。stdio では未使用。 |
+| `headers` | object | `{}` | `sse` / `streamableHttp` server 専用の追加 HTTP ヘッダー。 |
+| `toolTimeout` | number | `30` | ツール呼び出し 1 回あたりのタイムアウト（秒） |
+| `initTimeout` | number | 未設定（`max(toolTimeout, 30)`） | MCP initialize / OAuth 認可のタイムアウト（秒）。通常のツール呼び出しを広げずに、遅いブラウザ認可に対応するために使います。 |
+| `enabledTools` | array | `["*"]` | ツールの allowlist。`["*"]` でその server の全ツールを公開 |
+
+設定ファイルの場所：`~/.vibe-trading/agent.json`（JSON または YAML）。
+
+URL ベースの transport では `type` が必須です。agent は URL の接尾辞から SSE と streamable HTTP を
+推測しなくなりました。
+
+### セッション単位の上書き（API）
+
+API で session を作成する際、`session.config` の中に `mcpServers` を渡すと、そのセッションに限って
+グローバル設定を拡張・上書きできます：
+
+```json
+{
+  "config": {
+    "mcpServers": {
+      "research-server": {
+        "command": "uvx",
+        "args": ["research-mcp"],
+        "enabledTools": ["search", "fetch"]
+      }
+    }
+  }
+}
+```
+
+### ツールの命名
+
+通常のリモートツールは安定した名前 `mcp_<server>_<tool>` で公開されます。
+ライブブローカーの MCP server は `trading_*` connector の表面の背後に留まります。
+
+2 つの server 名がローカル名の正規化後に同じ ASCII セーフな接頭辞になる場合（例：`foo-bar` と
+`foo_bar` がどちらも `foo_bar` になる）、名前の一意性を保つために server セグメントへ決定的なハッシュ
+接尾辞が付加され、運用者に警告が出ます：
+
+```
+WARNING: Configured MCP server 'foo-bar' collides with another server after local name
+normalization. Using local tool prefix 'mcp_foo_bar_<hash>_<tool>' to keep generated
+tool names unique. Rename the server in agent config if you want a different prefix.
+```
+
+### v1 の制限
+
+| 制限 | 詳細 |
+|------|------|
+| Transport | stdio、SSE、streamable HTTP |
+| 実行 | 直列のみ — MCP ツールが並列 readonly 経路に入ることはありません |
+| 対象面 | tools のみ（v1 では resources と prompts は対象外） |
+| ホットリロード | 非対応 — 設定変更の反映にはプロセス再起動が必要 |
+| Swarm 経路 | v1 では Swarm worker のレジストリに MCP ツールは入りません |
+
+---
+
+## 📁 プロジェクト構成
+
+<details>
+<summary><b>クリックして展開</b></summary>
+
+```
+Vibe-Trading/
+├── agent/                          # バックエンド (Python)
+│   ├── cli/                        # CLI パッケージ — インタラクティブ TUI + サブコマンド
+│   ├── api_server.py               # FastAPI サーバー — runs、sessions、upload、swarm、SSE
+│   ├── mcp_server.py               # MCP サーバー — OpenClaw / Claude Desktop 向け 81 tools
+│   │
+│   ├── src/
+│   │   ├── agent/                  # ReAct エージェントコア
+│   │   │   ├── loop.py             #   5 層コンテキスト圧縮 + read/write ツールバッチング
+│   │   │   ├── context.py          #   システムプロンプト + 永続メモリからの自動 recall
+│   │   │   ├── skills.py           #   skill ローダー（90 個同梱 + CRUD でユーザー作成）
+│   │   │   ├── tools.py            #   ツール基底クラス + レジストリ
+│   │   │   ├── memory.py           #   run ごとの軽量ワークスペース状態
+│   │   │   ├── frontmatter.py      #   共有 YAML frontmatter パーサー
+│   │   │   └── trace.py            #   実行トレースライター
+│   │   │
+│   │   ├── memory/                 # クロスセッション永続メモリ
+│   │   │   └── persistent.py       #   ファイルベースメモリ (~/.vibe-trading/memory/)
+│   │   │
+│   │   ├── tools/                  # 112 個の自動検出エージェントツール
+│   │   │   ├── backtest_tool.py    #   バックテスト実行
+│   │   │   ├── remember_tool.py    #   クロスセッションメモリ (save/recall/forget)
+│   │   │   ├── skill_writer_tool.py #  skill CRUD (save/patch/delete/file)
+│   │   │   ├── session_search_tool.py # FTS5 クロスセッション検索
+│   │   │   ├── swarm_tool.py       #   swarm チームを起動
+│   │   │   ├── web_search_tool.py  #   DuckDuckGo Web 検索
+│   │   │   └── ...                 #   bash、file I/O、factor analysis、options、alpha browser + bench など
+│   │   │
+│   │   ├── factors/                # Alpha Zoo — 7 つのファミリーにまたがる 522 個の alpha
+│   │   │   ├── base.py             #   19 個のオペレーター (rank/scale/ts_*/delta/decay_linear/safe_div/vwap)
+│   │   │   ├── registry.py         #   AST 限定のメタデータ読み込み + 遅延計算 + sanity gate
+│   │   │   ├── bench_runner.py     #   IC + alive/reversed/dead 分類
+│   │   │   └── zoo/                #   qlib158 (154) + alpha101 (101) + gtja191 (191) + academic (12) + fundamental (4)
+│   │   │
+│   │   ├── api/                    # FastAPI ルートモジュール
+│   │   │   └── alpha_routes.py     #   /alpha/list、/alpha/{id}、/alpha/bench、SSE ストリーム
+│   │   │
+│   │   ├── skills/                 # 9 カテゴリ 90 個の finance skills（各 SKILL.md）
+│   │   ├── swarm/                  # Swarm DAG 実行エンジン
+│   │   │   └── presets/            #   30 個の swarm preset YAML 定義
+│   │   ├── session/                # マルチターンチャット + FTS5 セッション検索
+│   │   └── providers/              # LLM プロバイダー抽象化
+│   │
+│   └── backtest/                   # バックテストエンジン
+│       ├── engines/                #   9 エンジン + クロスマーケット composite engine + options_portfolio
+│       ├── loaders/                #   30 ソース: tushare、okx、nobitex、wallex、binance、yfinance、akshare、baostock、tencent、mootdx、baidu、ccxt、futu、pykrx、local、eastmoney、sina、stooq、yahoo、finnhub、alphavantage、tiingo、fmp、longbridge、mt5、qveris、india_broker、tickerall、gildata、dune
+│       │   ├── base.py             #   DataLoader Protocol
+│       │   └── registry.py         #   Registry + 自動フォールバックチェーン
+│       └── optimizers/             #   MVO、equal vol、max div、risk parity
+│
+├── frontend/                       # Web UI (React 19 + Vite + TypeScript)
+│   └── src/
+│       ├── pages/                  #   Home、Agent、AlphaZoo、RunDetail、Compare、Correlation、Settings
+│       ├── components/             #   chat、charts、layout
+│       └── stores/                 #   Zustand 状態管理
+│
+├── Dockerfile                      # マルチステージビルド
+├── docker-compose.yml              # 1 コマンドデプロイ
+├── pyproject.toml                  # パッケージ設定 + CLI エントリポイント
+├── tools/                          # リポジトリレベルの CI ヘルパー
+│   └── ci_grep_gates.sh            # yaml.load / 商標 / 銘柄データ漏洩を拒否
+└── LICENSE                         # MIT
+```
+
+</details>
+
+---
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 ## 🏛 エコシステム
 
