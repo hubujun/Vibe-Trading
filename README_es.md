@@ -285,7 +285,111 @@ También puedes elegir una fuente. Instala `vibe-trading-ai[ashare]` para consul
 | Historial de análisis | Busca sesiones y reabre ejecuciones. Guarda conclusiones fechadas con su evidencia en un proyecto de investigación y compara revisiones de una tesis. |
 | Registro de ejecución | Consulta los datos, el modelo, el registro y las referencias de las métricas. Reabre operaciones y curva de capital para comprobar una cifra. |
 
+<<<<<<< HEAD
 ### Compatibilidad por bróker
+=======
+La mayoría de las ejecuciones siguen la misma ruta de evidencia: enrutar la solicitud, cargar el contexto de mercado correcto, ejecutar herramientas, validar resultados y mantener los artefactos inspeccionables.
+
+| Capa | Qué sucede |
+|-------|--------------|
+| **Plan** | Selecciona las skills financieras, herramientas, fuentes de datos y el preset de swarm relevantes cuando resulta útil. |
+| **Ground** | Extrae acciones A, acciones de HK/EE. UU./Canadá/Reino Unido, cripto, futuros, forex, documentos o contexto web a través de los cargadores disponibles. |
+| **Execute** | Genera código de estrategia comprobable, ejecuta herramientas y utiliza el motor de backtest o el flujo de análisis correspondiente. |
+| **Validate** | Añade métricas, comparación con benchmark, Monte Carlo, Bootstrap, Walk-Forward, run cards y advertencias cuando corresponde. |
+| **Deliver** | Devuelve informes, artefactos, trazas de herramientas y exportaciones para TradingView, TDX, MetaTrader 5, clientes MCP o sesiones posteriores. |
+
+---
+
+## 📡 Fuentes de Datos y Fallback Inteligente
+
+Una sola llamada `get_market_data`, **30 fuentes de datos de mercado**, una de ellas el mercado premium opcional **QVeris** (además del mercado premium opcional **QVeris**). Establece `source: "auto"`: el cargador elige según el símbolo y luego recorre una cadena por mercado ordenada por **riesgo de bloqueo de IP**: primero las fuentes públicas que nunca se bloquean, al final las limitadas o que requieren clave. Cero configuración, sin punto único de fallo.
+
+| Fuente | Mercados | Autenticación | Rol |
+|--------|---------|------|------|
+| `tencent` · `mootdx` | A-share + HK | ninguna | nunca bloqueada por IP (`mootdx` = 通达信 TCP) |
+| `baidu` | acciones A | ninguna | barras diarias de 百度股市通; se suma a la cadena de acciones A tras `mootdx` |
+| `eastmoney` | A / EE. UU. / HK | ninguna | OHLCV + herramientas de fundamentales y flujo profundas (limitada) |
+| `baostock` · `akshare` | A (+ EE. UU./HK/futuros/macro/fx) | ninguna | fallbacks gratuitos |
+| `tushare` | A / HK / futuros / fondos / macro | token | la más completa para A-share |
+| `gildata` | acciones A | token (Configuración / `GILDATA_TOKEN`) | fuente comercial Hundsun Juyuan (恒生聚源) — diarios ajustados hacia adelante, se une al final de la cadena de acciones A |
+| `yahoo` | EE. UU. / HK / Canadá / Reino Unido | ninguna | gráfico/cotizaciones/opciones directos; TSX `.TO` / TSXV `.V`; LSE `.L` con normalización según la divisa declarada |
+| `sina` · `stooq` | EE. UU. | ninguna | velas hasta 1984 · CSV EOD |
+| `yfinance` | EE. UU. / HK / Canadá / Reino Unido | ninguna | wrapper; TSX `.TO` / TSXV `.V`; LSE `.L` bajo el mismo contrato GBP/GBp |
+| `longbridge` | EE. UU. / HK | App Key + App Secret + Access Token | fuente OHLCV histórica opcional; instala el SDK opcional |
+| `finnhub` · `alphavantage` · `tiingo` · `fmp` | EE. UU. | clave | proveedores opcionales |
+| `qveris` | multiactivo global | clave · créditos | **mercado premium** — 63+ proveedores mediante una sola clave (solo explícito, nunca en el fallback automático) |
+| `nobitex` · `wallex` | cripto (pares cotizados en tomán iraní) | ninguna | endpoints UDF públicos, **solo por selección explícita**: son las únicas fuentes cotizadas en tomán, así que nunca entran en la cadena de cripto, donde una serie cotizada en USD podría suplantarlas |
+| `okx` · `ccxt` · `binance` | cripto | ninguna | OKX + 100+ exchanges + históricos de Binance / perpetuos USD-M |
+| `dune` | cripto (on-chain) | clave (`DUNE_API_KEY`) | métricas on-chain de Dune Analytics para el pipeline de factores del autopilot |
+| `futu` | HK / A | OpenD | FutuOpenD local opcional |
+| `mt5` | forex / metales | terminal MT5 | barras de forex/metales de MetaTrader 5 (estilo Exness), 1m–1D |
+| `tickerall` | forex / metales | clave + cuenta (solo lectura) | el mismo feed MT5 del bróker, **alojado**: sin terminal local y en cualquier sistema operativo (solo por selección explícita, nunca en el respaldo automático) |
+| `pykrx` | Corea (KRX: KOSPI/KOSDAQ) | ninguna | barras diarias de KOSPI / KOSDAQ para `.KS` / `.KQ` (extra opcional `krx`) |
+| `india_broker` | India (NSE/BSE) | login de broker | barras de solo lectura de Zerodha / Shoonya / Dhan para `.NS` / `.BO` (al final de la cadena de fallback) |
+| `local` | cualquiera | ninguna | tu propio CSV / Parquet / DuckDB mediante el prefijo `local:` |
+
+**Cadenas de fallback (por riesgo de bloqueo de IP):**
+
+- **A-share** → `tencent` · `mootdx` · `baidu` · `eastmoney` · `baostock` · `akshare` · `tushare` · `gildata` · `local`
+- **EE. UU.** → `yahoo` · `stooq` · `sina` · `eastmoney` · `yfinance` · `tiingo` · `fmp` · `finnhub` · `alphavantage` · `longbridge` · `akshare` · `local`
+- **HK** → `tencent` · `eastmoney` · `yahoo` · `futu` · `akshare` · `yfinance` · `tushare` · `longbridge` · `gildata` · `local`
+- **India (NSE/BSE)** → `yahoo` · `yfinance` · `india_broker` · `local`
+- **Corea (KOSPI/KOSDAQ)** → `pykrx` · `yahoo` · `yfinance` · `local`
+- **Índices** → `yahoo` · `yfinance` · `gildata` · `local`
+- **Reino Unido (LSE)** → `yahoo` · `yfinance` · `local` *(solo cotizaciones declaradas en GBP/GBp)*
+- **Cripto** → `okx` · `binance` · `ccxt` · `yfinance` · `local`
+- **Forex / metales** → `mt5` · `akshare` · `yfinance` · `local`
+- **Canadá / Vietnam / Argentina** → `yahoo` · `yfinance` · `local`
+- **Futuros de China** → `akshare` · `local` &nbsp;·&nbsp; **fondos** → `tushare` · `akshare` · `local` &nbsp;·&nbsp; **macro** → `akshare` · `tushare` · `local`
+
+### Uso explícito de Longbridge
+
+Longbridge es un cargador histórico OHLCV opcional para EE. UU./HK. Instala su SDK con:
+
+```bash
+pip install "vibe-trading-ai[longbridge]"
+```
+
+Configura las tres credenciales en `.env`:
+
+```dotenv
+LONGBRIDGE_APP_KEY=...
+LONGBRIDGE_APP_SECRET=...
+LONGBRIDGE_ACCESS_TOKEN=...
+```
+
+Para un backtest, establece `source` en `config.json`:
+
+```json
+{
+  "codes": ["QQQ.US"],
+  "start_date": "2025-01-01",
+  "end_date": "2025-01-10",
+  "interval": "1D",
+  "source": "longbridge"
+}
+```
+
+En una conversación con el Agent, pide explícitamente: **"Use Longbridge to fetch QQQ.US historical data."** La solicitud explícita de fuente es independiente de `source: "auto"`; `auto` mantiene la cadena de fallback normal por mercado.
+
+Más allá del OHLCV, **22 herramientas de datos de solo lectura** alcanzan fundamentales y flujo: flujo de fondos, dragon-tiger, northbound, margen, operaciones en bloque, número de accionistas, lockup, sector, informes de investigación, noticias, presentaciones ante la SEC, estados financieros, cadenas de opciones, perfil de la acción, screening de mercado, búsqueda de símbolos, macro, iwencai, tenencias institucionales (13F), look-through de ETF, mercados de predicción y papers de investigación, todo expuesto a través de MCP. Un símbolo `local:` explícito nunca recurre en silencio a una fuente de red.
+
+<!-- QVERIS-START -->
+### 💎 Datos premium opcionales — QVeris
+
+<img src="https://www.qveris.com/logo-color.png" alt="QVeris" height="36">
+
+**Datos: enrutamiento gratuito o premium, tú decides.** Lo gratuito sigue siendo el valor por defecto: 23 fuentes integradas con fallback por riesgo de bloqueo, sin clave, sin costo. Lo premium mediante QVeris añade más de 10.000 capacidades (según QVeris) en 63+ proveedores para Greeks de opciones, fundamentales premium, datos de China/HK/globales, macro, cripto, noticias y presentaciones regulatorias; las llamadas fallidas no se cobran. Actívalo en Settings -> QVeris o con `vibe-trading data mode paid`.
+
+*Aviso de QVeris: [registrarte a través del enlace de referido de Vibe-Trading](https://qveris.ai/?ref=Vyjjo5G_1cAHJA) te da **+1.000 créditos de bonificación** y apoya el proyecto.*
+<!-- QVERIS-END -->
+
+---
+
+## 🔩 Detailed Capabilities
+
+Los inventarios detallados se pliegan a continuación para mantener el README principal fácil de escanear. Ábrelos cuando quieras inspeccionar los bloques de construcción disponibles.
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 <details>
 <summary>Comparar lectura, simulación y operativa real</summary>
@@ -325,6 +429,236 @@ Lectura indica un perfil de solo lectura. Simulación usa el entorno de pruebas 
 
 ## 🎬 Demostraciones
 
+<<<<<<< HEAD
+=======
+1. **Escribe el loader** — crea `agent/backtest/loaders/<name>_loader.py` con una
+   clase que satisfaga `DataLoaderProtocol` (duck-typed, sin necesidad de clase
+   base) y esté etiquetada con `@register`:
+
+   ```python
+   import pandas as pd
+   from backtest.loaders.registry import register
+
+   @register
+   class DataLoader:
+       name = "mysource"            # the value you pass as source=
+       markets = {"us_equity"}      # a_share/us_equity/hk_equity/crypto/futures/fund/macro/forex
+       requires_auth = False
+
+       def is_available(self) -> bool:
+           return True              # token present? network reachable?
+
+       def fetch(self, codes, start_date, end_date, *, interval="1D", fields=None):
+           # return {symbol: DataFrame indexed by trade_date,
+           #         columns: open, high, low, close, volume}
+           ...
+   ```
+
+2. **Registra el módulo** para que `@register` se active — añade
+   `"backtest.loaders.<name>_loader"` a `_loader_modules` en
+   `agent/backtest/loaders/registry.py`.
+3. **Habilita el nombre** en la validación de configuración — añade `"mysource"`
+   a `_VALID_SOURCES` en `agent/backtest/runner.py`.
+4. *(Opcional)* insértalo en el `FALLBACK_CHAINS` de un mercado en `registry.py`
+   para que `source="auto"` pueda alcanzarlo.
+5. **Úsalo** — `source="mysource"` en una configuración de backtest, o vía la
+   CLI / el agente.
+
+> **Los ticks en tiempo real / la profundidad del libro de órdenes quedan fuera
+> del alcance de los loaders** — la capa de loaders es solo barras históricas
+> point-in-time. Los datos de mercado en vivo fluyen a través de los conectores
+> de broker en su lugar: `okx` / `binance` / `ccxt` para cripto,
+> `futu` / `tiger` para acciones.
+
+</details>
+
+<details>
+<summary><b>Conectores de Broker</b> <sub>19 brokers — lectura + paper, live acotado donde esté soportado</sub></summary>
+
+Perfiles centrados en el conector. La mayoría hace lectura + colocación de órdenes en cuenta paper — IBKR es de solo lectura, Robinhood es solo live (sin cuenta paper), Scalable Capital es de solo lectura (no existe cuenta paper), mStock (India) es live de solo lectura por su REST Type B (sin cuenta paper), y Trading 212 y Toss Securities rechazan la colocación de órdenes por completo, incluido el paper; la colocación de órdenes live está acotada por un mandato definido por el usuario (lista blanca de símbolos, límites de tamaño de orden / exposición, límite diario de operaciones, interruptor de apagado instantáneo) y nunca retiene fondos — el broker ejecuta. Las herramientas de colocación de órdenes se mantienen fuera de MCP (solo agente + CLI). Las rutas de investigación / backtest están estructuralmente vetadas de cualquier endpoint live.
+
+| Broker | Mercados | Capacidades |
+|--------|---------|--------------|
+| **IBKR** | global | TWS / Gateway local, solo lectura |
+| **Robinhood** | EE. UU. | MCP agéntico (OAuth de escritorio) — lectura de acciones + órdenes de acciones en vivo limitadas; las opciones no están admitidas |
+| **Scalable Capital** | DE / UE | MCP agéntico (OAuth de escritorio) — totalmente de solo lectura; no existe cuenta paper |
+| **mStock** | India (NSE/BSE) | Lectura separada de tenencias y posiciones netas; sin agregación de cartera ni órdenes |
+| **Tiger** | EE. UU. / HK / A | lectura + paper + live acotado |
+| **Alpaca** | EE. UU. | lectura + paper + live acotado (+ modo TAP de aislamiento de credenciales) |
+| **OKX** · **Binance** | cripto | lectura + paper + live acotado |
+| **Futu** | HK / EE. UU. / A | lectura + paper + live acotado |
+| **eToro** | global | lectura + paper + live acotado (API pública; las claves demo solo alcanzan rutas `/demo`, además de flujos de copy-trading) |
+| **MetaTrader 5** | forex / CFD | lectura + paper + live acotado (estilo Exness; guardia de identidad demo ⇔ paper) |
+| **KIS** (Korea Investment & Securities) | Corea (KOSPI/KOSDAQ) | lectura + paper genuino (모의투자, un sandbox real del lado del broker en un host separado) — la colocación de órdenes live aún no está conectada para este mercado |
+| **Longbridge** · **Dhan** · **Shoonya** · **Zerodha** · **Upbit** | EE. UU. / HK · India (NSE/BSE) · Corea (cripto) | solo lectura + paper — sin discriminador de runtime paper/live, por lo que la colocación de órdenes live se rechaza de forma estricta |
+| **Trading 212** · **Toss Securities** | Reino Unido / UE · Corea/EE. UU. | completamente de solo lectura — `place_order` / `cancel_order` se rechazan de forma estricta incluso en paper (sin sandbox verificado) |
+
+Paper-vs-live es una **guardia de runtime estructural por broker** (formato de id de cuenta, separación de host, flag demo, o entorno de trading), nunca un flag de configuración que el agente pueda cambiar. Un broker que no exponga tal discriminador queda limitado a paper + solo lectura.
+
+</details>
+
+<details>
+<summary><b>Equipos de Trading Preconfigurados</b> <sub>30 presets de swarm</sub></summary>
+
+- 🏢 30 equipos de agentes listos para usar
+- ⚡ Flujos de trabajo financieros preconfigurados
+- 🎯 Presets de inversión, trading y gestión de riesgo
+
+| Preset | Flujo de trabajo |
+|--------|----------|
+| `investment_committee` | Debate alcista/bajista → revisión de riesgo → decisión final del PM |
+| `global_equities_desk` | Investigador de A-share + HK/US + cripto → estratega global |
+| `crypto_trading_desk` | Funding/basis + liquidaciones + flujo → gestor de riesgo |
+| `earnings_research_desk` | Fundamental + revisión + opciones → estratega de resultados |
+| `macro_rates_fx_desk` | Tasas + FX + materias primas → PM macro |
+| `quant_strategy_desk` | Screening + investigación de factores → backtest → auditoría de riesgo |
+| `technical_analysis_panel` | TA clásico + Ichimoku + armónicos + Elliott + SMC → consenso |
+| `risk_committee` | Drawdown + riesgo de cola + revisión de régimen → aprobación final |
+| `global_allocation_committee` | A-shares + cripto + HK/US → asignación cross-market |
+
+<sub>Además de más de 20 presets especializados adicionales — ejecuta vibe-trading --swarm-presets para explorarlos todos.
+Trae los tuyos: coloca los YAML de preset en <code>~/.vibe-trading/swarm/presets/</code> — se listan
+junto al catálogo incluido (los archivos con el mismo nombre lo sobrescriben, igual que los skills de usuario) y sobreviven a las actualizaciones.
+
+</sub>
+
+</details>
+
+<details>
+<summary><b>Alpha Zoo</b> <sub>622 alphas cuantitativos preconstruidos en 7 familias</sub></summary>
+
+- 🧬 522 alphas cross-sectional, con prohibición de lookahead a nivel de la capa de operadores
+- 📈 Categorización de IC + IR + vivo/invertido/muerto en un solo comando de la CLI
+- 🔬 Puerta de pureza AST + test centinela de lookahead de 300 filas + interruptor de apagado de red `pytest-socket`
+- 📦 Atribución Apache-2 para Qlib; `LICENSE.md` por zoo que declara las fórmulas como contenido matemático
+- 🤝 Flujo de firma Developer Certificate of Origin (DCO) para PRs de la comunidad
+
+| Zoo | Cantidad | Fuente | Licencia |
+|-----|-------|--------|---------|
+| **qlib158** | 154 | Microsoft Qlib `Alpha158` (Apache-2.0, fijado a un commit) | Apache-2.0 |
+| **alpha101** | 101 | Kakushadze (2015), "101 Formulaic Alphas", arXiv:1601.00991 | Las fórmulas son contenido matemático |
+| **gtja191** | 191 | Guotai Junan (2014), "191 Short-period Trading Alpha Factors" | Las fórmulas son contenido matemático |
+| **academic** | 12 | Fama-French 5 + momentum de Carhart + reversión de Jegadeesh + máximo de 52 semanas de George-Hwang + iliquidez de Amihud + skew de Harvey-Siddique + betting-against-beta de Frazzini-Pedersen + estabilidad por recableado de correlación (proxies basados en precio) | Literatura académica pública |
+| **fundamental** | 4 | Datos de company facts de la SEC seguros PIT — earnings yield, ROE, rentabilidad bruta, crecimiento de activos (anclados a la fecha de presentación) | Datos financieros públicos |
+
+Ejecuta `vibe-trading alpha list` para explorar, `vibe-trading alpha show <id>` para ver fórmulas + fuente, `vibe-trading alpha bench --zoo X --universe Y --period Z` para puntuar un zoo completo, y `vibe-trading alpha compare --all` para clasificar zoos entre sí.
+
+</details>
+
+<details>
+<summary><b>Motores de Backtest</b> <sub>10 motores + cartera de opciones, composite cross-market</sub></summary>
+
+| Motor | Mercado | Notas |
+|--------|--------|-------|
+| **ChinaA** | A-share | T+1, límites de precio, filtro pre-ST |
+| **GlobalEquity** | EE. UU. / HK / Canadá / Reino Unido | trading en la misma sesión; lotes, ticks, divisas de liquidación y costos específicos de cada mercado |
+| **IndiaEquity** | India (NSE/BSE) | T+1, bandas de circuito, pila de costos STT / stamp / SEBI / GST basada en configuración |
+| **KoreaEquity** | Corea (KRX: KOSPI/KOSDAQ) | solo largo, banda de ±30% evaluada en el momento de ejecución sobre la malla de ticks unificada, impuesto de transacción del 0.20% en 2026 |
+| **Crypto** | spot cripto / perps USD-M | liquidaciones de funding, división ejecución/mark |
+| **ChinaFutures** · **GlobalFutures** | futuros | margen, multiplicadores de contrato |
+| **Forex** | FX / metales | vía el loader `mt5` |
+| **Composite** | cross-market | un único pool de capital compartido entre mercados (`source="auto"`) |
+| **options_portfolio** | opciones | multi-leg, greeks, payoff/escenario |
+
+Barras: 1m / 5m / 15m / 30m / 1H / 4H / 1D, más semanales / mensuales (1W / 1M, construidas a partir de barras diarias). 15 métricas + comparación con benchmark, **5 optimizadores de cartera** (volatilidad-igual / risk-parity / media-varianza / máxima diversificación / con conciencia de turnover), y 3 herramientas de validación (Monte Carlo / Bootstrap / Walk-Forward).
+
+</details>
+
+<details>
+<summary><b>Quant Library</b> <sub>308 funciones probadas en 24 módulos, invocables desde cualquier transporte</sub></summary>
+
+`src/quantlib` contiene una implementación probada de cada pieza de matemática
+financiera que el agente necesita. Las skills **importan** estas funciones en
+lugar de llevar fórmulas dentro de bloques de código markdown — si encuentras
+una fórmula de pricing viviendo en un `SKILL.md`, eso es un bug, no un patrón.
+
+| Módulo | Qué cubre |
+|--------|----------------|
+| `options` | Precio Black-Scholes + greeks, inversión de volatilidad implícita |
+| `fixedincome` | Matemática de bonos, ajuste de curva Nelson-Siegel / Svensson |
+| `credit` | Z-score de Altman, distancia al default Merton / KMV |
+| `timeseries` | Estacionariedad, cointegración, GARCH, bootstrap |
+| `risk` · `var_backtest` | VaR / CVaR / EVT y sus backtests |
+| `attribution` | Descomposición de Brinson-Fachler |
+| `performance` · `fundmath` | TWR / MWR / Dietz modificado; XIRR / MOIC / DPI / TVPI |
+| `factormodel` · `eventstudy` | Regresiones de factores, estudios de eventos |
+| `multipletesting` · `crossvalidation` | Significancia deflacionada, CV purgada |
+| `impact` | Modelos de impacto de mercado |
+| `volatility` | Valoración con volatilidad estocástica de Heston (1993) |
+| `portfolio` | Asignación por Paridad de Riesgo Jerárquica (HRP) |
+| `copula` | Cópulas gaussianas y arquimedianas |
+| `microstructure` | VPIN, spread de Roll, iliquidez de Amihud, lambda de Kyle |
+
+La herramienta de solo lectura `quantlib_call` da acceso a todo esto mediante un
+único contrato, de modo que la matemática financiera funciona en la CLI, la Web
+UI, la API REST y MCP — incluidos despliegues donde `bash` está bloqueado. Es
+estructuralmente no un shell — allowlist de módulos, despacho solo mediante
+`__all__`, `export_*` rechazado. La econometría necesita el extra `stats`
+(`pip install "vibe-trading-ai[stats]"`); esas funciones hacen lazy-import y te
+indican cuál falta.
+
+</details>
+
+<details>
+<summary><b>Valoración e Investigación Institucional</b> <sub>DCF, comparables, three-statement, y seis comandos de investigación</sub></summary>
+
+Un motor de valoración que se niega a inventar sus propios inputs. La única
+regla en `contracts.py`: **un input faltante hace que un modelo sea NOT
+RUNNABLE y nunca se le asigna un valor por defecto de forma silenciosa** — cada
+valor por defecto en un modelo de valoración es una opinión disfrazada de
+constante.
+
+| Modelo | Comportamiento que vale la pena conocer |
+|-------|-------------------------|
+| `run_dcf` | Puente FCFF, construcción de WACC, descuento a mitad de año, puente de deuda neta, grilla de sensibilidad WACC×g. Valor terminal dual: cada método se contrasta contra el múltiplo implícito y la g implícita del otro |
+| `run_comps` | Puente de EV, calendarización LTM + año calendario, matriz de múltiplos. Un peer con un denominador no positivo se **excluye y se reporta**, nunca se promedia como un múltiplo negativo |
+| `threestatement` | Proyección enlazada con una aserción de balance estricta, un plug explícito de revolver, y una circularidad iterada interés↔deuda que debe converger o lanzar un error |
+
+Los artefactos están hasheados por input y versionados, con exportación a xlsx / pptx.
+
+Seis slash commands impulsan los flujos de trabajo — `/comps` `/dcf` `/attrib`
+`/memo` `/earnings` `/screen` — cada uno con un esqueleto de pasos y un ejemplo
+resuelto aritméticamente consistente (la descomposición de Brinson suma
+exactamente al retorno activo; el puente de resultados suma exactamente a la
+variación del EPS). La skill `investor-lenses` apila marcos de razonamiento de
+inversores reconocidos por encima como capas de análisis: cada lente es un
+procedimiento operativo — señales prioritarias, condiciones descalificantes,
+mal uso típico — no una biografía, y no nombra ninguna herramienta.
+
+Más allá de las barras, `src/entities` ingiere flujos de caja con fechas
+irregulares (NAVs, capital calls, cupones) y `cashflow_performance` reporta
+XIRR / MOIC / DPI / TVPI / TWR / Dietz modificado / MWR sobre ellos. Esta ruta
+es deliberadamente paralela a los motores de barras para que una columna `nav`
+nunca pueda llegar a uno de ellos y ser valorada como un cierre.
+
+</details>
+
+<details>
+<summary><b>Gobernanza y Registro de Auditoría</b> <sub>responder "¿qué metodología produjo ese número?"</sub></summary>
+
+Cada ejecución escribe un **manifiesto** que hashea el prompt, el contenido de
+la skill, el registro de herramientas y las versiones del paquete, de modo que
+un número producido el mes pasado pueda rastrearse hasta la metodología exacta
+que lo produjo.
+
+El **ledger de auditoría** encadena cada registro al hash de su predecesor y
+hace fsync, de modo que editar o eliminar un registro es detectable — e incluso
+una edición que recalcula su propio hash queda igualmente atrapada un registro
+más adelante vía `prev_hash_mismatch`. Las marcas de tiempo siempre son
+proporcionadas por el llamador; ningún módulo aquí llama a `datetime.now()`.
+
+La redacción de trazas es **consciente del sink**: los argumentos de las
+llamadas a herramientas y el ledger de auditoría en vivo usan un sink de fallo
+cerrado donde `content` permanece redactado, mientras que el sink de resultado
+de herramienta lo libera y depura por patrones sus hojas de string. `env`
+nunca se libera en ninguno de los dos.
+
+</details>
+
+## 🎬 Demo
+
+<div align="center">
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 <table>
 <tr><th width="50%">Web · De la pregunta al backtest</th><th width="50%">CLI · Terminal interactiva</th></tr>
 <tr>
@@ -413,7 +747,501 @@ Los clientes MCP pueden iniciar el paquete por stdio. Añade esta entrada a `cla
 
 Para otros clientes o directorios de salida, consulta la [configuración MCP](guides/mcp.md).
 
+<<<<<<< HEAD
 ## 🏛 Ecosistema
+=======
+Añade a `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><b>OpenClaw</b></summary>
+
+Añade a `~/.openclaw/config.yaml`:
+
+```yaml
+skills:
+  - name: vibe-trading
+    command: vibe-trading-mcp
+```
+
+Para una primera prueba de humo solo de investigación, confirma el descubrimiento
+de herramientas y ejecuta una solicitud de datos de mercado o de backtest antes
+de seleccionar un perfil de conector de trading. Las herramientas de
+investigación principales pueden ejecutarse sin credenciales de broker; las
+herramientas `trading_*` respaldadas por conector solo deben usarse después de
+seleccionar y verificar intencionadamente un perfil de conector. `run_swarm`
+requiere una LLM key.
+
+</details>
+
+<details>
+<summary><b>Cursor / Windsurf / other MCP clients</b></summary>
+
+```bash
+vibe-trading-mcp                   # stdio (default)
+vibe-trading-mcp --transport http  # Streamable HTTP (current MCP spec default) at http://127.0.0.1:8900/mcp
+vibe-trading-mcp --transport sse   # legacy SSE (deprecated) for older clients
+```
+
+Para clientes HTTP (QwenPaw, y cualquier cliente que negocie enviando por POST
+una `InitializeRequest`), usa `--transport http` y apunta el cliente al único
+endpoint `/mcp` — por ejemplo, `http://127.0.0.1:8900/mcp`. **No** apuntes un
+cliente HTTP a `/sse`; esa ruta pertenece al transporte SSE de dos endpoints
+ya obsoleto y devolverá `405 Method Not Allowed` en `POST`. Sobrescribe la
+dirección de bind con `--host` / `--port`.
+
+</details>
+
+**MCP tools expuestas (81):** `list_skills`, `load_skill`, `start_research_goal`, `get_research_goal`, `add_goal_evidence`, `update_research_goal_status`, `backtest`, `factor_analysis`, `alpha_zoo`, `alpha_bench`, `analyze_options`, `analyze_options_payoff`, `pattern_recognition`, `read_url`, `read_document`, `web_search`, `write_file`, `read_file`, `read_run_artifact`, `list_strategies`, `query_strategies`, `get_strategy_evidence`, `refresh_strategy_evidence`, `adapt_strategy`, `trading_connections`, `trading_select_connection`, `trading_check`, `trading_account`, `trading_positions`, `trading_orders`, `trading_quote`, `trading_history`, `list_swarm_presets`, `run_swarm`, `get_market_data`, `get_fund_flow`, `get_dragon_tiger`, `get_northbound_flow`, `get_southbound_flow`, `get_margin_trading`, `get_block_trades`, `get_shareholder_count`, `get_lockup_expiry`, `get_sector_info`, `get_research_reports`, `get_stock_news`, `get_sec_filings`, `get_financial_statements`, `get_options_chain`, `get_stock_profile`, `screen_market`, `search_symbol`, `get_macro_series`, `iwencai_search`, `qveris_search`, `qveris_inspect`, `qveris_execute`, `get_institutional_holdings`, `etf_holdings`, `prediction_market`, `research_papers`, `get_swarm_status`, `get_run_result`, `list_runs`, `reap_stale_runs`, `retry_run`, `analyze_trade_journal`, `extract_shadow_strategy`, `run_shadow_backtest`, `render_shadow_report`, `scan_shadow_signals`, `quantlib_call`, `cashflow_performance`, `orderbook_depth`, `sentiment`, `technical_indicators`, `get_fundamentals`, `get_fund_nav`, `get_cn_macro_series`, `get_cn_announcements`, `search_broker_reports`.
+
+### SWARM external MCP tools
+
+Los workers de `run_swarm` pueden llamar a herramientas aprobadas por el operador provenientes de servidores MCP externos. Configura la allowlist del lado del servidor en `VIBE_TRADING_SWARM_AGENT_CONFIG`, `~/.vibe-trading/swarm-agent.json`, o el respaldo `~/.vibe-trading/agent.json`; luego lista las herramientas remotas en un swarm preset usando el nombre del wrapper MCP local, como `mcp_internal_kb_search`. Las `variables` proporcionadas por el llamador permanecen como simples datos de plantilla y no pueden inyectar URLs de MCP, comandos, variables de entorno ni overrides de la allowlist.
+
+<details>
+<summary><b>Install from ClawHub (one command)</b></summary>
+
+```bash
+npx clawhub@latest install vibe-trading --force
+```
+
+> `--force` es necesario porque el skill hace referencia a APIs externas, lo cual dispara el escaneo automático de VirusTotal. El código es completamente open-source y seguro de inspeccionar.
+
+Esto descarga el skill + la configuración MCP al directorio de skills de tu agente. No se necesita clonar nada.
+
+Explora en ClawHub: [clawhub.ai/skills/vibe-trading](https://clawhub.ai/skills/vibe-trading)
+
+</details>
+
+<details>
+<summary><b>OpenSpace — self-evolving skills</b></summary>
+
+Los 90 skills de finanzas están publicados en [open-space.cloud](https://open-space.cloud) y evolucionan de forma autónoma mediante el motor de auto-evolución de OpenSpace.
+
+Para usarlo con OpenSpace, añade ambos servidores MCP a la configuración de tu agente:
+
+```json
+{
+  "mcpServers": {
+    "openspace": {
+      "command": "openspace-mcp",
+      "toolTimeout": 600,
+      "env": {
+        "OPENSPACE_HOST_SKILL_DIRS": "/path/to/vibe-trading/agent/src/skills",
+        "OPENSPACE_WORKSPACE": "/path/to/OpenSpace"
+      }
+    },
+    "vibe-trading": {
+      "command": "vibe-trading-mcp"
+    }
+  }
+}
+```
+
+OpenSpace descubrirá automáticamente los 90 skills, habilitando auto-fix, auto-improve y compartición comunitaria. Busca skills de Vibe-Trading mediante `search_skills("finance backtest")` en cualquier agente conectado a OpenSpace.
+
+</details>
+
+---
+
+### MetaTrader 5 (Exness and other MT5 brokers)
+
+Se conecta a una **terminal MT5 en ejecución local** a través del paquete oficial `MetaTrader5` (**solo Windows**):
+
+```bash
+pip install "vibe-trading-ai[mt5]"
+```
+
+Configura `~/.vibe-trading/mt5.json` (créalo tú mismo; `chmod 600` donde esté soportado):
+
+```json
+{
+  "login": 12345678,
+  "password": "...",
+  "server": "Exness-MT5Trial8",
+  "symbol_suffix": "m",
+  "max_order_volume": 1.0,
+  "max_order_notional_usd": 10000
+}
+```
+
+Luego:
+
+```bash
+vibe-trading connector use mt5-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector quote EURUSD
+vibe-trading connector history EURUSD
+```
+
+| Profile | Account | Orders |
+|---------|---------|--------|
+| `mt5-paper-sdk` | demo | solo lectura |
+| `mt5-live-sdk-readonly` | real | solo lectura |
+| `mt5-paper-trade` | demo | colocación directa (aplican los límites de tamaño por orden del connector) |
+| `mt5-live-trade` | real | controlado por mandato + kill-switch |
+
+Límite de seguridad: **"paper" significa la propia cuenta demo del broker**, reverificada en cada llamada — la terminal reporta `account_info().trade_mode` y el número de cuenta con sesión iniciada, por lo que apuntar un perfil paper a una cuenta de dinero real (o al revés) se rechaza de plano. MT5 dimensiona las órdenes en **lotes** (1 lote EURUSD = 100.000 EUR); el gate de mandato live cotiza los lotes a través del hook USD del connector, y los propios límites `max_order_volume` / `max_order_notional_usd` del connector aplican tanto en demo como en live, fallando de forma cerrada cuando un nocional no puede cotizarse. En cuentas de hedging (el valor predeterminado de Exness), ten en cuenta que una orden opuesta **abre una posición de hedge** — cierra por ticket en su lugar (pasa el ticket de la posición a `trading_cancel_order`) para que la ejecución quede anclada a esa posición y solo pueda reducir la exposición. Ruta de rollback / detención: el kill switch bloquea nuevas órdenes live, mientras que la cancelación sigue disponible y se registra en el audit log. Los límites de mandato están denominados en USD; una moneda de cuenta distinta de USD es margenada por el broker en su propia moneda.
+
+El loader de datos de mercado `mt5` — la cabeza de la cadena de fallback de forex — comparte este mismo `mt5.json`. Si no existe dicho archivo, se conecta en modo solo lectura a la terminal usada más recientemente que ya tenga la sesión iniciada.
+
+---
+## 🔌 Conector de API Pública de eToro
+
+Se conecta a la [API Pública de eToro](https://builders.etoro.com/) para cuentas demo y reales mediante un par de claves de API (`x-api-key` + `x-user-key`). Los entornos demo y real están separados estructuralmente: las claves demo solo pueden acceder a las rutas de API `/demo`.
+
+Configura `~/.vibe-trading/etoro.json` (créalo tú mismo; usa `chmod 600` donde esté disponible):
+
+```json
+{
+  "api_key": "YOUR_PUBLIC_API_KEY",
+  "user_key": "YOUR_USER_KEY",
+  "profile": "paper"
+}
+```
+
+También puedes definir `ETORO_API_KEY` y `ETORO_USER_KEY` en `~/.vibe-trading/.env`.
+
+Luego:
+
+```bash
+vibe-trading connector use etoro-paper-sdk
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector quote BTC
+```
+
+| Perfil | Cuenta | Órdenes |
+|---------|---------|--------|
+| `etoro-paper-sdk` | demo | solo lectura |
+| `etoro-live-sdk-readonly` | real | solo lectura |
+| `etoro-paper-trade` | demo | colocación directa en rutas demo |
+| `etoro-live-trade` | real | condicionado por mandato + kill-switch |
+
+La búsqueda de símbolos usa el buscador `internalSymbolFull` de eToro (por ejemplo, `BTC` → id de instrumento `100000`). Usa la herramienta de agente `etoro_search_instruments` para resolver los tickers antes de operar.
+
+Límite de seguridad: demo y real están separados por ruta y vinculados a la clave (`paper_guard: path_separated_key_bound`). Las acciones en real que aumentan el riesgo (abrir posiciones y copy-start/increase) requieren un mandato autorizado, un estado de halt despejado y una cuenta USD verificada para la aplicación del nocional de copia. Los cierres totales y parciales de posición validados, la cancelación de órdenes abiertas y el cierre de copia siguen disponibles en estado de halt y quedan registrados en auditoría. Cancelar un cierre pendiente o editar los stops de una posición es exclusivo de paper: la ruta real falla en cerrado (fail closed) porque esas operaciones pueden aumentar la exposición o transferir margen adicional sin suficientes datos de la API para cuantificar el riesgo incremental en USD. Los importes de copia se denominan en la divisa de la cuenta de eToro, y cada inicio/ajuste de copia requiere un id de referencia URL-safe de 1 a 35 caracteres proporcionado por el llamador para hacer polling. Las herramientas de escritura específicas de eToro (`etoro_close_position`, `etoro_copy_*`, etc.) son solo herramientas de agente, no se exponen vía MCP ni CLI. Rollback: revertir el/los commit(s) del conector o desactivar los perfiles; el halt bloquea nuevas acciones en real que aumenten el riesgo.
+
+---
+
+## 🔌 Cargar Herramientas desde Servidores MCP Externos (Modo Cliente MCP)
+
+> **Esta es la dirección opuesta al Plugin MCP descrito arriba.**
+> El Plugin MCP permite que *otros* agentes llamen a las herramientas de Vibe-Trading.
+> Esta sección permite que el agente *integrado* de Vibe-Trading llame a herramientas de *tus* servidores MCP externos.
+
+### Inicio rápido
+
+Crea `~/.vibe-trading/agent.json`:
+
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "command": "uvx",
+      "args": ["my-mcp-server"]
+    }
+  }
+}
+```
+
+Ejecuta cualquier comando de la CLI: las herramientas de servidores externos ordinarios se inyectan automáticamente en el registro del agente después de las herramientas locales:
+
+```bash
+vibe-trading run "use my-server to do X"
+```
+
+### Sonda de solo lectura del MCP oficial de IBKR
+
+Vibe-Trading puede conectarse directamente al endpoint MCP remoto oficial de
+Interactive Brokers en modo de solo lectura. Añade esto a `~/.vibe-trading/agent.json`:
+
+```json
+{
+  "mcpServers": {
+    "ibkr": {
+      "type": "streamableHttp",
+      "url": "https://api.ibkr.com/v1/api/mcp-public",
+      "auth": {
+        "type": "oauth",
+        "scopes": ["mcp.read"],
+        "clientName": "Vibe-Trading",
+        "cacheDir": "~/.vibe-trading/live/ibkr/oauth"
+      },
+      "enabledTools": ["*"]
+    }
+  }
+}
+```
+
+Luego inicia el flujo de OAuth en el navegador:
+
+```bash
+vibe-trading connector authorize ibkr-live-official-mcp-readonly
+```
+
+El comodín solo se acepta para la sonda `mcp.read` de IBKR. Autorizar este
+perfil confirma el acceso al scope de lectura oficial de IBKR; las llamadas genéricas a
+`trading_account` y `trading_positions` permanecen deshabilitadas hasta que IBKR publique
+nombres de herramientas de lectura estables que Vibe-Trading pueda mapear de forma segura. Una configuración
+que añada `mcp.write` debe fijar una lista blanca explícita de herramientas y aun así pasar por el
+guard de órdenes en real.
+
+Si IBKR emite un cliente OAuth pre-registrado, añade `clientId` y `clientSecret`
+dentro de `auth`.
+
+### Conectores de trading: la ruta más rápida
+
+Para usuarios que no pueden esperar la aprobación del cliente OAuth de IBKR, conéctate a una
+sesión local de TWS o IB Gateway. Las credenciales permanecen dentro de la app de escritorio de IBKR; Vibe-
+Trading solo se conecta a `127.0.0.1` y la expone como un perfil de conector.
+
+Instala el SDK opcional:
+
+```bash
+pip install "vibe-trading-ai[ibkr]"
+```
+
+Abre TWS en modo paper trading o IB Gateway paper, habilita los clientes de socket de API y luego ejecuta:
+
+```bash
+vibe-trading connector list
+vibe-trading connector use ibkr-paper-local
+vibe-trading connector configure ibkr-paper-local --yes
+vibe-trading connector check
+vibe-trading connector account
+vibe-trading connector positions
+vibe-trading connector orders
+vibe-trading connector quote AAPL
+vibe-trading connector history AAPL --duration "30 D" --bar-size "1 day"
+```
+
+Puertos locales por defecto:
+
+| App | Paper | Real de solo lectura |
+|-----|-------|----------------|
+| TWS | `7497` | `7496` |
+| IB Gateway | `4002` | `4001` |
+
+El agente expone herramientas con alcance de conector llamadas `trading_connections`,
+`trading_select_connection`, `trading_check`, `trading_account`,
+`trading_positions`, `trading_orders`, `trading_quote` y `trading_history`.
+Las herramientas MCP crudas de brokers en real no se registran directamente como `mcp_<broker>_*`.
+No se registra ninguna herramienta de colocación de órdenes para IBKR.
+
+### 🔐 Modo TAP — aislamiento total de credenciales y escrituras aprobadas por humanos
+
+**Opcional, desactivado por defecto.** Si las variables `TAP_*` de abajo no están definidas, el
+conector se comporta exactamente igual que antes (SDK directo del broker); nada cambia.
+
+[TAP](https://tap.human.tech) (Tool Authorization Protocol) es un proxy de
+credenciales: el agente nunca posee el secreto crudo de la API del broker, y las escrituras
+con consecuencias reales están condicionadas a la **aprobación humana**. Con el modo TAP activado, **cada**
+llamada a Alpaca (colocación de órdenes, cancelación, y las lecturas: cuenta/posiciones/órdenes/cotización/barras) se envía
+al endpoint `/forward` del proxy TAP en lugar del SDK del broker; TAP inyecta la
+clave real en el servidor y luego reenvía la solicitud hacia arriba.
+
+- El proceso del agente **no posee ninguna clave de Alpaca en absoluto** — y ni siquiera necesita
+  `alpaca-py` — porque todo el tráfico de salida pasa por TAP. El secreto se
+  referencia por nombre (`<CREDENTIAL:alpaca.key_id>`) y TAP lo sustituye.
+- **Las escrituras se bloquean hasta la aprobación humana.** Una orden o cancelación no puede llegar al broker
+  sin que un humano la apruebe; incluso un "compra ahora" inyectado mediante prompt queda retenido, y
+  denegarlo significa que nunca llega a Alpaca. Las órdenes llevan un
+  `client_order_id` determinístico, de modo que un reintento por condición de carrera en la aprobación se deduplica en lugar de
+  colocarse dos veces.
+- **Las lecturas se aprueban automáticamente.** Cuenta/posiciones/órdenes/cotización/barras son GETs que TAP
+  reenvía sin un paso humano — esto es *aislamiento* de credenciales (ninguna clave en el
+  proceso), no una compuerta, así que la fricción añadida es prácticamente cero.
+- `allowed_hosts` en la credencial de TAP fija a dónde puede enviarse la clave, de modo que un
+  destino manipulado se rechaza (403) antes de la inyección.
+
+**Cómo habilitarlo:**
+
+1. En el panel de TAP, crea una credencial **multi-secreto** llamada `alpaca`
+   que contenga tu par de claves de Alpaca en los campos `key_id` y `secret_key`, asignada a
+   tu agente, con hosts permitidos `paper-api.alpaca.markets` (o el host real
+   `api.alpaca.markets`) **y** `data.alpaca.markets` (el host de datos de mercado usado
+   por quote/bars). Usa **credenciales de TAP separadas para paper y real** (por ejemplo,
+   `alpaca-paper` / `alpaca-live`, seleccionadas mediante `TAP_ALPACA_CREDENTIAL`), cada una
+   con `allowed_hosts` fijado a su propio host de API — así TAP se niega estructuralmente a
+   enviar la clave de paper al host real y viceversa, manteniendo la separación
+   paper/real nítida de principio a fin.
+2. Añade a `agent/.env`:
+
+| Variable | Requerida | Descripción |
+|----------|:--------:|-------------|
+| `TAP_PROXY_URL` | Sí | URL base del proxy TAP (por ejemplo, `https://proxy.tap.human.tech`) |
+| `TAP_AGENT_KEY` | Sí | Tu clave de API del agente TAP (secreto) |
+| `TAP_ALPACA_CREDENTIAL` | No | Nombre de la credencial TAP para Alpaca (por defecto `alpaca`) |
+| `TAP_APPROVAL_TIMEOUT` | No | Segundos a esperar la decisión de un humano (por defecto `300`) |
+
+Cuando se coloca una escritura, apruébala o denégala en tu canal de TAP (Telegram /
+panel). Una orden/cancelación aprobada se reenvía a Alpaca; una denegada o que
+agotó el tiempo de espera **nunca se envía**.
+
+> **Limitación conocida — condición de carrera en la aprobación.** Si el humano aprueba justo en el
+> límite de `TAP_APPROVAL_TIMEOUT`, TAP puede reenviar la orden mientras el polling ya
+> se ha rendido: la compuerta entonces reporta un error aunque la orden llegó al
+> broker, y el contador `max_trades_per_day` cuenta una de menos. El
+> `client_order_id` determinístico evita que un reintento coloque esa orden por duplicado;
+> si dependes de un límite estricto de operaciones por día, revisa las órdenes abiertas después de un
+> error de timeout de TAP antes de reintentar.
+
+**Alcance:** cubre la **colocación de órdenes, cancelación y las cinco lecturas** de Alpaca — el
+tráfico de salida completo del conector, de modo que el proceso no posee la clave en ninguna ruta. Los brokers con firma
+HMAC (Binance/OKX) quedan como trabajo futuro (la firma del lado del cliente no encaja con la inyección
+de tráfico de salida pura). Los hooks son aditivos: viven dentro del conector de Alpaca y
+dejan intacta la compuerta de mandato en real.
+
+### Referencia de configuración
+
+| Campo | Tipo | Por defecto | Descripción |
+|-------|------|---------|-------------|
+| `type` | string | inferido para stdio; requerido para HTTP | Omítelo para stdio, o ponlo en `sse` / `streamableHttp` para servidores basados en URL. |
+| `command` | string | requerido para stdio | Ejecutable a lanzar para servidores stdio. Inválido para servidores `sse` / `streamableHttp`. |
+| `args` | array | `[]` | Argumentos de línea de comandos solo para servidores stdio. |
+| `env` | object | `{}` | Variables de entorno adicionales fusionadas en el entorno del subproceso solo para servidores stdio. |
+| `url` | string | requerido para `sse` / `streamableHttp` | URL del endpoint remoto SSE / streamable HTTP. No se usa para servidores stdio. |
+| `headers` | object | `{}` | Cabeceras HTTP adicionales solo para servidores `sse` / `streamableHttp`. |
+| `toolTimeout` | number | `30` | Timeout por llamada a herramienta, en segundos |
+| `initTimeout` | number | sin definir (`max(toolTimeout, 30)`) | Timeout de initialize / autorización OAuth de MCP, en segundos. Úsalo para autorización lenta por navegador sin ampliar las llamadas ordinarias a herramientas. |
+| `enabledTools` | array | `["*"]` | Lista blanca de herramientas. Usa `["*"]` para exponer todas las herramientas del servidor |
+
+Ubicación del archivo de configuración: `~/.vibe-trading/agent.json` (JSON o YAML).
+
+Para transportes basados en URL, `type` es obligatorio. El agente ya no adivina entre SSE y streamable HTTP a partir del sufijo de la URL.
+
+### Anulaciones por sesión (API)
+
+Al crear una sesión mediante la API puedes pasar `mcpServers` dentro de `session.config` para extender o anular la configuración global solo para esa sesión:
+
+```json
+{
+  "config": {
+    "mcpServers": {
+      "research-server": {
+        "command": "uvx",
+        "args": ["research-mcp"],
+        "enabledTools": ["search", "fetch"]
+      }
+    }
+  }
+}
+```
+
+### Nomenclatura de herramientas
+
+Las herramientas remotas ordinarias se exponen con nombres estables: `mcp_<server>_<tool>`.
+Los servidores MCP de brokers en real permanecen detrás de la superficie de conector `trading_*`.
+
+Si dos nombres de servidor producen el mismo prefijo local seguro para ASCII (por ejemplo, `foo-bar` y `foo_bar` ambos se convierten en `foo_bar`), se añade un sufijo hash determinístico a nivel del segmento de servidor para que los nombres sigan siendo únicos. El operador recibe una advertencia:
+
+```
+WARNING: Configured MCP server 'foo-bar' collides with another server after local name
+normalization. Using local tool prefix 'mcp_foo_bar_<hash>_<tool>' to keep generated
+tool names unique. Rename the server in agent config if you want a different prefix.
+```
+
+### Límites de v1
+
+| Límite | Detalle |
+|-------|--------|
+| Transporte | stdio, SSE y streamable HTTP |
+| Ejecución | solo serial — las herramientas MCP nunca entran en la ruta paralela de solo lectura |
+| Superficies | solo herramientas (resources y prompts excluidos en v1) |
+| Recarga en caliente | no soportada — reinicia el proceso para aplicar cambios de configuración |
+| Ruta Swarm | las herramientas MCP no están disponibles dentro de los registros de workers de Swarm en v1 |
+
+---
+## 📁 Project Structure
+
+<details>
+<summary><b>Haz clic para expandir</b></summary>
+
+```
+Vibe-Trading/
+├── agent/                          # Backend (Python)
+│   ├── cli/                        # Paquete CLI — TUI interactiva + subcomandos
+│   ├── api_server.py               # Servidor FastAPI — runs, sesiones, carga, swarm, SSE
+│   ├── mcp_server.py               # Servidor MCP — 81 herramientas para OpenClaw / Claude Desktop
+│   │
+│   ├── src/
+│   │   ├── agent/                  # Núcleo del agente ReAct
+│   │   │   ├── loop.py             #   compresión de 5 capas + agrupación de herramientas de lectura/escritura
+│   │   │   ├── context.py          #   system prompt + auto-recuperación desde memoria persistente
+│   │   │   ├── skills.py           #   cargador de skills (90 incluidas + creadas por el usuario vía CRUD)
+│   │   │   ├── tools.py            #   clase base de herramientas + registro
+│   │   │   ├── memory.py           #   estado ligero del workspace por ejecución
+│   │   │   ├── frontmatter.py      #   parser de frontmatter YAML compartido
+│   │   │   └── trace.py            #   escritor de traza de ejecución
+│   │   │
+│   │   ├── memory/                 # Memoria persistente entre sesiones
+│   │   │   └── persistent.py       #   memoria basada en archivos (~/.vibe-trading/memory/)
+│   │   │
+│   │   ├── tools/                  # 112 herramientas de agente autodescubiertas
+│   │   │   ├── backtest_tool.py    #   ejecuta backtests
+│   │   │   ├── remember_tool.py    #   memoria entre sesiones (save/recall/forget)
+│   │   │   ├── skill_writer_tool.py #  CRUD de skills (save/patch/delete/file)
+│   │   │   ├── session_search_tool.py # búsqueda FTS5 entre sesiones
+│   │   │   ├── swarm_tool.py       #   lanza equipos swarm
+│   │   │   ├── web_search_tool.py  #   búsqueda web con DuckDuckGo
+│   │   │   └── ...                 #   bash, E/S de archivos, análisis de factores, opciones, navegador de alpha + bench, etc.
+│   │   │
+│   │   ├── factors/                # Alpha Zoo — 522 alphas en 7 familias
+│   │   │   ├── base.py             #   19 operadores (rank/scale/ts_*/delta/decay_linear/safe_div/vwap)
+│   │   │   ├── registry.py         #   carga de metadatos solo por AST + cómputo diferido + puertas de sanidad
+│   │   │   ├── bench_runner.py     #   IC + categorización alive/reversed/dead
+│   │   │   └── zoo/                #   qlib158 (154) + alpha101 (101) + gtja191 (191) + academic (12) + fundamental (4)
+│   │   │
+│   │   ├── api/                    # Módulos de rutas FastAPI
+│   │   │   └── alpha_routes.py     #   /alpha/list, /alpha/{id}, /alpha/bench, flujo SSE
+│   │   │
+│   │   ├── skills/                 # 90 skills financieras en 9 categorías (un SKILL.md cada una)
+│   │   ├── swarm/                  # Motor de ejecución de DAG swarm
+│   │   │   └── presets/            #   30 definiciones YAML de presets swarm
+│   │   ├── session/                # Chat multi-turno + búsqueda de sesiones FTS5
+│   │   └── providers/              # Abstracción de proveedores LLM
+│   │
+│   └── backtest/                   # Motores de backtest
+│       ├── engines/                #   9 motores + motor compuesto multi-mercado + options_portfolio
+│       ├── loaders/                #   30 fuentes: tushare, okx, nobitex, wallex, binance, yfinance, akshare, baostock, tencent, mootdx,baidu, ccxt, futu, pykrx, local, eastmoney, sina, stooq, yahoo, finnhub, alphavantage, tiingo, fmp, longbridge, mt5, qveris, india_broker, tickerall, gildata, dune
+│       │   ├── base.py             #   Protocolo DataLoader
+│       │   └── registry.py         #   Registro + cadenas de fallback automáticas
+│       └── optimizers/             #   MVO, equal vol, max div, risk parity
+│
+├── frontend/                       # Interfaz web (React 19 + Vite + TypeScript)
+│   └── src/
+│       ├── pages/                  #   Home, Agent, AlphaZoo, RunDetail, Compare, Correlation, Settings
+│       ├── components/             #   chat, gráficos, layout
+│       └── stores/                 #   gestión de estado con Zustand
+│
+├── Dockerfile                      # Build multi-etapa
+├── docker-compose.yml              # Despliegue con un solo comando
+├── pyproject.toml                  # Configuración del paquete + entrypoint de CLI
+├── tools/                          # Utilidades de CI a nivel de repositorio
+│   └── ci_grep_gates.sh            # rechaza yaml.load / marca registrada / filtraciones de datos por acción
+└── LICENSE                         # MIT
+```
+
+</details>
+
+---
+
+## 🏛 Ecosystem
+>>>>>>> 37be9cab2 (chore: 每日上游同步前自动提交 2026-09-25)
 
 Vibe-Trading forma parte del ecosistema de agentes de **[HKUDS](https://github.com/HKUDS)**:
 
