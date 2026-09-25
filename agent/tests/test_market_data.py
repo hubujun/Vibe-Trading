@@ -639,7 +639,7 @@ def a_share_tushare_first():
     from backtest.loaders import registry
 
     os.environ["MARKET_DATA_ORDER_A_SHARE"] = (
-        "tushare,tencent,eastmoney,baostock,akshare,gildata,local"
+        "tushare,tencent,mootdx,baidu,eastmoney,baostock,akshare,gildata,local"
     )
     registry.refresh_source_order_overrides()
     try:
