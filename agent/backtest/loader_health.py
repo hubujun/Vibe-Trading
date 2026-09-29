@@ -31,6 +31,7 @@ CANARY_SYMBOLS = {
     # the only network source instead: Chinese futures, via Sina
     # (FALLBACK_CHAINS["futures"] is akshare then local).
     "akshare": "RB0.SHFE",
+    "baidu": "601398.SH",
     "baostock": "sh.601398",
     "binance": "BTC-USDT",
     "ccxt": "BTC-USDT",
