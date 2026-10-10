@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
-import { Activity, BarChart3, Bot, CalendarClock, Check, ChevronDown, Crosshair, FileText, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Settings, Layers, Loader2, WalletCards, Sigma, Scale, Stethoscope, Workflow } from "lucide-react";
+import { Check, ChevronDown, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { safeGet, safeSet } from "@/lib/storage";
@@ -20,23 +20,6 @@ import { PageHelp } from "./PageHelp";
 export function Layout() {
   const { t } = useTranslation();
 
-  // "/" is the product (chat); marketing moved to /about. The Agent entry
-  // matches both "/" and legacy "/agent" deep links.
-  const NAV = [
-    { to: "/", icon: Bot, label: t('layout.agent') },
-    { to: "/runtime", icon: Activity, label: t('layout.runtime') },
-    { to: "/workbench", icon: Workflow, label: "策略流水线" },
-    { to: "/workbench/factors", icon: Stethoscope, label: "因子体检", indent: true },
-    { to: "/workbench/hunter", icon: Crosshair, label: "事件猎手", indent: true },
-    { to: "/scheduled", icon: CalendarClock, label: t('layout.scheduled') },
-    { to: "/reports", icon: FileText, label: t('layout.reports') },
-    { to: "/portfolio", icon: WalletCards, label: t('layout.portfolio') },
-    { to: "/alpha-zoo", icon: Layers, label: t('layout.alphaZoo') },
-    { to: "/options-lab", icon: Sigma, label: t('layout.optionsLab') },
-    { to: "/portfolio-studio", icon: Scale, label: t('layout.portfolioStudio') },
-    { to: "/settings", icon: Settings, label: t('layout.settings') },
-    { to: "/correlation", icon: BarChart3, label: t('layout.correlation') },
-  ];
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const { dark, toggle } = useDarkMode();
@@ -174,33 +157,7 @@ export function Layout() {
         </div>
 
         {/* Nav */}
-        <nav
-          aria-label={t('layout.mainNavigation', { defaultValue: 'Main navigation' })}
-          className={cn("space-y-0.5", collapsed ? "p-1" : "p-2 max-md:p-1")}
-        >
-          {NAV.map(({ to, icon: Icon, label, indent }) => {
-            const text = label;
-            return (
-              <Link
-                key={to}
-                to={to}
-                aria-label={text}
-                className={cn(
-                  "flex items-center rounded-md text-[13px] transition-colors",
-                  collapsed ? "justify-center px-2 py-1.5" : "gap-3 px-3 py-1.5 max-md:justify-center max-md:px-2",
-                  indent && !collapsed && "pl-8 max-md:pl-2",
-                  (to === "/" ? pathname === "/" || pathname.startsWith("/agent") : pathname.startsWith(to))
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                )}
-                title={collapsed ? text : undefined}
-              >
-                <Icon className={cn("h-4 w-4 shrink-0", indent && "h-3.5 w-3.5")} aria-hidden="true" />
-                {!collapsed && <span className="max-md:hidden">{text}</span>}
-              </Link>
-            );
-          })}
-        </nav>
+        <SidebarNavigation collapsed={collapsed} />
 
         <button
           ref={sessionsTriggerRef}
