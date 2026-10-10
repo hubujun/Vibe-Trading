@@ -46,7 +46,11 @@
       "pixelOffice": "Plane und verteile Rechercheaufgaben. Eine Zuweisung startet keine Ausführung. Ränge sind Bezeichnungen und erteilen keine Handelsrechte.",
       "paperTrading": "Tägliche Trades mit virtuellem Kapital testen. Es werden keine Brokeraufträge gesendet. Bardividenden sind nicht enthalten; die Ergebnisse zeigen keine Gesamtrendite.",
       "researchArtifacts": "Beleggestützte Analysen sitzungsübergreifend speichern und wiederverwenden.",
-      "researchLab": "Prüfen Sie Kosten, fixierte Parameter außerhalb der Stichprobe, Faktordefinitionen und gespeicherte Belege."
+      "researchLab": "Prüfen Sie Kosten, fixierte Parameter außerhalb der Stichprobe, Faktordefinitionen und gespeicherte Belege.",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "Bitte den Assistenten zuerst um einen Strategie-Backtest und öffne hier die Ergebnisse. Im Chat erstellte PDFs und andere Dokumente lädst du in der ursprünglichen Unterhaltung herunter.",
@@ -97,7 +101,10 @@
     "researchLab": "Forschungslabor",
     "combo": "Strategy Combo",
     "autopilot": "Autopilot",
-    "portfolioStudio": "Portfolio Studio"
+    "portfolioStudio": "Portfolio Studio",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "researchArtifacts": {
     "compareTitle": "Revisionsvergleich",

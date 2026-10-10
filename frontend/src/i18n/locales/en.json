@@ -46,7 +46,11 @@
       "settings": "Configure models, data sources, and broker connections.",
       "pixelOffice": "Plan and assign research tasks. Assignment does not start execution; ranks are labels and grant no trading permissions.",
       "paperTrading": "Test daily trades with simulated funds. No broker orders are sent. Results exclude cash dividends and are not a total-return record.",
-      "researchLab": "Test trading costs, frozen out-of-sample parameters, factor definitions and saved research evidence."
+      "researchLab": "Test trading costs, frozen out-of-sample parameters, factor definitions and saved research evidence.",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "Ask the research assistant to backtest a strategy first, then open its results here. Download PDFs and other chat-generated documents from the original conversation.",
@@ -97,7 +101,10 @@
     "researchLab": "Research Lab",
     "autopilot": "Autopilot",
     "portfolioStudio": "Portfolio Studio",
-    "combo": "Strategy Combo"
+    "combo": "Strategy Combo",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "researchArtifacts": {
     "compareTitle": "Revision comparison",

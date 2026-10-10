@@ -38,9 +38,16 @@
       "runtime": "查看券商连接和交易运行状态。",
       "settings": "配置模型、数据源和券商连接。",
       "pixelOffice": "规划和分配研究任务。分配任务不会启动执行；职级只是标签，不授予交易权限。",
+<<<<<<< HEAD
       "paperTrading": "使用模拟资金测试每日交易，不向券商发送订单。结果不含现金分红，不代表总回报。",
       "researchArtifacts": "跨会话保存并复用有证据支持的分析。",
       "researchLab": "检验交易成本、锁定参数的样本外表现、因子定义和已保存的研究证据。"
+=======
+      "workbench": "本地的策略流水线：因子挖掘、研究、组合、执行与复盘。",
+      "factorHealth": "因子池体检：加载、可计算性、IC 与冗余检查。",
+      "hunter": "事件猎手：上新首日杠杆对照与深负费率机会跟踪。",
+      "portfolioStudio": "组合实验室：多资产组合构建与压力测试。"
+>>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
     },
     "instructions": {
       "reports": "先在研究助手中描述策略并完成回测，再到这里打开结果。聊天生成的 PDF 等文档在原对话中下载。",
@@ -65,6 +72,10 @@
     "reports": "回测报告",
     "portfolio": "账户持仓",
     "alphaZoo": "因子研究",
+<<<<<<< HEAD
+=======
+    "combo": "策略组合",
+>>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
     "settings": "设置",
     "correlation": "资产相关性",
     "optionsLab": "期权分析",
@@ -91,6 +102,7 @@
     "researchLab": "研究实验室",
     "autopilot": "自动交易",
     "portfolioStudio": "组合实验室",
+<<<<<<< HEAD
     "combo": "策略组合"
   },
   "researchArtifacts": {
@@ -141,6 +153,12 @@
     "exportComparisonMarkdown": "导出比较 Markdown",
     "exporting": "正在导出…",
     "exportError": "无法导出研究资料。"
+=======
+    "sessionsLoadFailed": "无法加载会话。",
+    "workbench": "策略流水线",
+    "factorHealth": "因子体检",
+    "hunter": "事件猎手"
+>>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
   },
   "runtime": {
     "monitorBadge": "交易监控",
