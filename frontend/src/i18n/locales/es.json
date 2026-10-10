@@ -44,8 +44,13 @@
       "runtime": "Comprueba conexiones de brókeres y el estado de ejecución de operaciones.",
       "settings": "Configura modelos, fuentes de datos y conexiones de brókeres.",
       "paperTrading": "Prueba operaciones diarias con fondos ficticios. No se envían órdenes al bróker. Los resultados excluyen dividendos en efectivo y no representan la rentabilidad total.",
-      "projects": "Reúne hipótesis, estrategias, factores y notas con las ejecuciones que las respaldan.",
-      "researchLab": "Compruebe costes, parámetros fijados fuera de muestra, fórmulas de factores y evidencias guardadas."
+    "projects": "Reúne hipótesis, estrategias, factores y notas con las ejecuciones que las respaldan.",
+    "researchLab": "Compruebe costes, parámetros fijados fuera de muestra, fórmulas de factores y evidencias guardadas.",
+    "researchArtifacts": "Guarda y reutiliza análisis respaldados por evidencia entre sesiones.",
+    "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+    "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+    "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+    "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "Primero pide al asistente un backtest de una estrategia y abre aquí sus resultados. Descarga los PDF y documentos generados en el chat desde la conversación original.",
@@ -95,7 +100,10 @@
     "researchArtifacts": "Artefactos de investigación",
     "combo": "Combo de estrategia",
     "autopilot": "Autopilot",
-    "portfolioStudio": "Portfolio Studio"
+    "portfolioStudio": "Portfolio Studio",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "projects": {
     "title": "Proyectos de investigación",
