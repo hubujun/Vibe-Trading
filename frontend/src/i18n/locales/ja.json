@@ -549,7 +549,11 @@
       "settings": "モデル、データソース、ブローカー接続を設定します。",
       "paperTrading": "仮想資金で日次取引を検証します。証券会社へ注文は送りません。",
       "projects": "仮説・戦略・ファクター・ノートを、その根拠となる実行結果と一緒に保管します。",
-      "researchLab": "取引コスト、固定パラメータによるサンプル外成績、ファクター定義と保存済み証拠を検証します。"
+      "researchLab": "取引コスト、固定パラメータによるサンプル外成績、ファクター定義と保存済み証拠を検証します。",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "まずアシスタントに戦略のバックテストを依頼し、ここで結果を開きます。会話で作成した PDF などは元の会話からダウンロードします。",
@@ -567,12 +571,12 @@
   },
   "layout": {
     "home": "ホーム",
-    "agent": "エージェント",
-    "runtime": "取引モニター",
+    "agent": "リサーチアシスタント",
+    "runtime": "取引の状態",
     "scheduled": "自動化",
-    "reports": "レポート",
-    "portfolio": "ポートフォリオ",
-    "alphaZoo": "アルファ・ライブラリ",
+    "reports": "バックテスト結果",
+    "portfolio": "口座の保有資産",
+    "alphaZoo": "因子リサーチ",
     "settings": "設定",
     "correlation": "資産の相関",
     "optionsLab": "オプション分析",
@@ -598,7 +602,10 @@
     "researchLab": "リサーチラボ",
     "autopilot": "自動取引",
     "portfolioStudio": "ポートフォリオスタジオ",
-    "combo": "戦略コンボ"
+    "combo": "戦略コンボ",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "projects": {
     "linkEvidence": "プロジェクトに追加",

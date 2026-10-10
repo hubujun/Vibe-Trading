@@ -555,7 +555,13 @@
       "settings": "Atur model, sumber data, dan koneksi broker.",
       "paperTrading": "Uji transaksi harian dengan dana virtual. Tidak ada pesanan yang dikirim ke broker.",
       "projects": "Simpan hipotesis, strategi, faktor, dan catatan bersama run yang mendasarinya.",
-      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan."
+      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan.",
+      "pixelOffice": "Rencanakan dan tugaskan riset. Penugasan tidak memulai eksekusi; pangkat hanya label dan tidak memberikan izin transaksi.",
+      "researchArtifacts": "Simpan dan gunakan kembali analisis berbasis bukti antarsesi.",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "Minta asisten melakukan backtest strategi terlebih dahulu, lalu buka hasilnya di sini. Unduh PDF dan dokumen yang dibuat di chat dari percakapan asal.",
@@ -568,7 +574,8 @@
       "settings": "Atur model untuk memulai. Tambahkan data atau koneksi broker sesuai kebutuhan; riset data pasar publik tidak memerlukan akun broker.",
       "paperTrading": "Jika aktif, penyelesaian harian berjalan sekitar 30 menit setelah penutupan. AI hanya menganalisis masalah.",
       "projects": "Buat proyek, atau biarkan asisten riset membuatnya saat menyimpan riset. Buka proyek untuk menambah ide dan catatan, membandingkan revisi catatan, dan mengekspornya. Tautkan proyek ke obrolan dari bilah di atas percakapan.",
-      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan."
+      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan.",
+      "pixelOffice": "Rencanakan dan tugaskan riset. Penugasan tidak memulai eksekusi; pangkat hanya label dan tidak memberikan izin transaksi."
     }
   },
   "layout": {
@@ -605,7 +612,11 @@
     "researchArtifacts": "Artefak riset",
     "combo": "Strategy Combo",
     "autopilot": "Autopilot",
-    "portfolioStudio": "Portfolio Studio"
+    "portfolioStudio": "Portfolio Studio",
+    "pixelOffice": "Kantor piksel",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "projects": {
     "linkEvidence": "Tautkan ke proyek",
@@ -4539,5 +4550,40 @@
     "xrayEmpty": "No X-ray results yet",
     "xrayHint": "Enter assets, weights and prices to analyze portfolio risk",
     "xrayInputTitle": "Holdings X-ray"
+  },
+  "pixelOffice": {
+    "title": "Kantor piksel",
+    "description": "Rencanakan dan tugaskan riset. Penugasan tidak memulai eksekusi; pangkat hanya label dan tidak memberikan izin transaksi.",
+    "refresh": "Muat ulang",
+    "loading": "Memuat kantor…",
+    "unavailable": "Kantor tidak tersedia. Coba muat ulang.",
+    "floor": "Area kantor",
+    "taskCount": "Tugas terbuka: {{count}}",
+    "board": "Papan tugas",
+    "empty": "Belum ada tugas.",
+    "assignee": "Penanggung jawab",
+    "unassigned": "Belum ditugaskan",
+    "result": "Hasil penyelesaian",
+    "complete": "Catat penyelesaian",
+    "create": "Buat tugas",
+    "taskTitle": "Judul tugas",
+    "instructions": "Instruksi",
+    "priority": "Prioritas",
+    "ranksTitle": "Pangkat organisasi",
+    "priorities": {
+      "low": "Rendah",
+      "normal": "Normal",
+      "high": "Tinggi"
+    },
+    "statuses": {
+      "queued": "Mengantre",
+      "assigned": "Ditugaskan",
+      "completed": "Selesai"
+    },
+    "ranks": {
+      "Operator": "Anggota",
+      "Senior": "Senior",
+      "Lead": "Pemimpin"
+    }
   }
 }
