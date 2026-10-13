@@ -1,33 +1,33 @@
-"""crypto volume: volume-weighted short-term reversal."""
+"""crypto REVERSAL/VOLUME: volume-weighted intraday reversal pressure."""
+
+from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import delta, safe_div, ts_mean, ts_rank
+from src.factors.base import safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_reversal",
-    "nickname": "量加权短期反转",
-    "theme": ["volume"],
-    "formula_latex": r"- \frac{\operatorname{ts\_mean}(r \cdot \operatorname{ts\_rank}(V,20), 5)}{\operatorname{ts\_mean}(\operatorname{ts\_rank}(V,20), 5)}",
-    "columns_required": ["volume", "close"],
+    "nickname": "量价反转压力",
+    "theme": ["reversal", "volume"],
+    "formula_latex": "-\\mathrm{ts\\_mean}\\left(\\left(\\frac{C-L}{H-L}-0.5\\right)\\frac{V}{\\mathrm{ts\\_mean}(V,20)},5\\right)",
+    "columns_required": ["close", "high", "low", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 3,
-    "min_warmup_bars": 24,
-    "notes": "Volume-weighted average 1-bar return over 5 bars, negated for short-term reversal.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 25,
+    "notes": "Negative of volume-weighted close location within daily range; high-volume closes near highs signal overextension.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return volume-weighted short-term reversal factor."""
+    """Return negative volume-weighted intraday reversal pressure."""
     close = panel["close"].astype(float)
-    volume = panel["volume"].astype(float).reindex(index=close.index, columns=close.columns)
+    high = panel["high"].astype(float)
+    low = panel["low"].astype(float)
+    volume = panel["volume"].astype(float)
 
-    ret = safe_div(delta(close, 1), close.shift(1))
-    vol_rank = ts_rank(volume, 20)
-    weighted_ret = ret * vol_rank
-
-    numerator = ts_mean(weighted_ret, 5)
-    denominator = ts_mean(vol_rank, 5)
-
-    return -safe_div(numerator, denominator)
+    pos = safe_div(close - low, high - low)
+    rel_vol = safe_div(volume, ts_mean(volume, 20))
+    pressure = (pos - 0.5) * rel_vol
+    return -ts_mean(pressure, 5)
