@@ -1,46 +1,29 @@
-"""crypto VOLUME: volume-climax reversal after stretched short-horizon moves."""
+"""crypto VOLUME: volume climax reversal."""
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
-from src.factors.base import delta, safe_div, signed_power, ts_rank, zscore
+from src.factors.base import delta, rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_climax_reversal",
-    "nickname": "放量冲高反转",
+    "nickname": "Volume Climax Reversal",
     "theme": ["volume"],
-    "formula_latex": (
-        "\\mathrm{zscore}\\!\\left[-\\mathrm{sgn}(r_{5})\\,|r_{5}|^{1/2}\\;"
-        "\\mathrm{ts\\_rank}(V,20)\\right],\\quad r_{5}=\\frac{C_t-C_{t-5}}{C_{t-5}}"
-    ),
+    "formula_latex": "-\\left(\\mathrm{rank}_t\\left[\\mathrm{mean}_5\\left(\\frac{V_t}{\\mathrm{mean}_{20}(V_t)} r_t\\right)\\right] - 0.5\\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 5,
+    "decay_horizon": 3,
     "min_warmup_bars": 25,
-    "notes": (
-        "Climax-reversal proxy: a 5-bar price move is weighted by how extreme "
-        "current turnover is versus its own 20-bar history. Moves printed on "
-        "top-decile volume are treated as exhaustive and faded; signs are "
-        "inverted so high factor values = expected reversal bounce."
-    ),
+    "notes": "Cross-sectional reversal of high-volume return impulses.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return the volume-weighted short-horizon reversal score."""
     close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
-
-    # 5-bar return, outlier-compressed by signed square root
-    ret5 = safe_div(delta(close, 5), close.shift(5))
-    stretched = signed_power(ret5, 0.5)
-
-    # how climactic is today's turnover within the recent window
-    vol_rank = ts_rank(volume, 20)
-
-    raw = -stretched * vol_rank
-    out = zscore(raw)
-    return out.where(np.isfinite(out))
+    ret = safe_div(delta(close, 1), close)
+    vol_ratio = safe_div(volume, ts_mean(volume, 20))
+    signal = ts_mean(vol_ratio * ret, 5)
+    return -(rank(signal) - 0.5)
