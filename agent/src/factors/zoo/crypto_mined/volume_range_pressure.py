@@ -1,33 +1,34 @@
-"""crypto VOLUME: volume-weighted close location pressure."""
+"""crypto VOLUME: volume-weighted intraday range pressure."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import safe_div, ts_mean, zscore
+from src.factors.base import rank, safe_div, ts_mean, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_range_pressure",
-    "nickname": "Volume Range Pressure",
+    "nickname": "量价振幅压力",
     "theme": ["volume"],
-    "formula_latex": r"z\left(\mathrm{MA}_{20}\left(V_t \cdot \frac{2C_t - H_t - L_t}{H_t - L_t}\right)\right)",
-    "columns_required": ["close", "high", "low", "volume"],
+    "formula_latex": "\\mathrm{rank}\\left( \\mathrm{ts\\_rank}\\left( \\frac{high-low}{close} \\cdot \\frac{volume}{\\mathrm{ts\\_mean}(volume,20)}, 20 \\right) \\right)",
+    "columns_required": ["high", "low", "close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 20,
-    "min_warmup_bars": 21,
-    "notes": "Volume-weighted close location value over 20 bars, standardized cross-sectionally.",
+    "decay_horizon": 10,
+    "min_warmup_bars": 39,
+    "notes": "Time-series rank of volume-weighted intraday range, then cross-sectional rank.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return volume-weighted range pressure aligned to close."""
+    """Return cross-sectional rank of volume-weighted intraday range pressure."""
+    high = panel["high"].astype(float)
+    low = panel["low"].astype(float)
     close = panel["close"].astype(float)
-    high = panel["high"].astype(float).reindex_like(close)
-    low = panel["low"].astype(float).reindex_like(close)
-    volume = panel["volume"].astype(float).reindex_like(close)
-
-    clv = safe_div(2.0 * close - high - low, high - low)
-    mfv = clv * volume
-
-    return zscore(ts_mean(mfv, 20))
+    volume = panel["volume"].astype(float)
+    vol_mean = ts_mean(volume, 20)
+    vol_ratio = safe_div(volume, vol_mean)
+    intraday_range = safe_div(high - low, close)
+    raw = intraday_range * vol_ratio
+    ts_score = ts_rank(raw, 20)
+    return rank(ts_score)
