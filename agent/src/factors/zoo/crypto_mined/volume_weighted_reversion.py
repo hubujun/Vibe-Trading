@@ -1,38 +1,48 @@
-"""crypto VOLUME: volume-weighted price deviation reversion."""
+"""crypto VOLUME: volume-weighted price reversion."""
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from src.factors.base import safe_div, ts_mean, ts_rank, zscore
+from src.factors.base import safe_div, ts_mean, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_reversion",
-    "nickname": "量价偏离反转",
+    "nickname": "量价偏离回归",
     "theme": ["volume"],
-    "formula_latex": "-z\\!\\left(\\frac{C_t}{\\mathrm{VWAP}^{(5)}_t}-1\\right)\\cdot \\mathrm{ts\\_rank}_{20}(V_t)",
-    "columns_required": ["close", "volume"],
+    "formula_latex": (
+        "\\bar{P}^{V}_{20} = \\frac{\\sum_{20} P^{typ}_t V_t}{\\sum_{20} V_t}"
+        ",\\quad d_t = \\frac{C_t - \\bar{P}^{V}_{20}}{\\bar{P}^{V}_{20}}"
+        ",\\quad f_t = -d_t\\cdot "
+        "\\mathrm{ts\\_rank}_{60}\\!\\left(\\frac{\\mathrm{MA}_5(V)}{\\mathrm{MA}_{20}(V)}\\right)"
+    ),
+    "columns_required": ["high", "low", "close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 6,
-    "min_warmup_bars": 22,
+    "decay_horizon": 5,
+    "min_warmup_bars": 80,
     "notes": (
-        "Constructs a 5-bar volume-weighted average price, measures the "
-        "cross-sectional z-score of the close's deviation from it, and gates the "
-        "reversion signal by the 20-bar time-series rank of volume. Deviations "
-        "on heavy volume are treated as exhaustion and mean-reverted."
+        "Deviation of close from the 20-bar volume-weighted typical price, scaled "
+        "by the ranked short/long volume ratio. Price stretched above the "
+        "volume-weighted anchor while volume expands is expected to revert down."
     ),
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return volume-gated reversion of close versus a 5-bar VWAP proxy."""
+    """Return the volume-weighted price-deviation reversion signal."""
     close = panel["close"].astype(float)
+    high = panel["high"].astype(float)
+    low = panel["low"].astype(float)
     volume = panel["volume"].astype(float)
 
-    vwap = safe_div(ts_mean(close * volume, 5), ts_mean(volume, 5))
-    deviation = safe_div(close, vwap) - 1.0
+    typical = (high + low + close) / 3.0
+    vw_price = safe_div(ts_mean(typical * volume, 20), ts_mean(volume, 20))
+    deviation = safe_div(close - vw_price, vw_price)
 
-    vol_rank = ts_rank(volume, 20)
+    vol_ratio = safe_div(ts_mean(volume, 5), ts_mean(volume, 20))
+    expansion = ts_rank(vol_ratio, 60)
 
-    return -zscore(deviation) * vol_rank
+    factor = -deviation * expansion
+    return factor.replace([np.inf, -np.inf], np.nan)
