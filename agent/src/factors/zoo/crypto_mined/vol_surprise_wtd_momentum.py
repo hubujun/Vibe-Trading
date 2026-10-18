@@ -7,7 +7,7 @@ import pandas as pd
 from src.factors.base import delta, safe_div, ts_mean, ts_std
 
 __alpha_meta__ = {
-    "id": "crypto_mined_volume_surprise_weighted_momentum",
+    "id": "crypto_mined_vol_surprise_wtd_momentum",
     "nickname": "量惊奇加权动量",
     "theme": ["volume", "momentum", "microstructure"],
     "formula_latex": (
