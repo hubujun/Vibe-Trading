@@ -1,30 +1,33 @@
-"""crypto VOLUME: volume-return correlation reversal."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-return co-movement during volume spikes."""
 
 import pandas as pd
 
-from src.factors.base import delta, safe_div, ts_corr
+from src.factors.base import decay_linear, delta, safe_div, ts_corr, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_return_corr",
-    "nickname": "量价相关反转",
-    "theme": ["volume", "microstructure"],
-    "formula_latex": "-\\mathrm{ts\\_corr}\\left(\\frac{\\Delta c_t}{c_{t-1}}, \\Delta v_t, 20\\right)",
-    "columns_required": ["close", "volume"],
+    "nickname": "Volume Return Co-Movement",
+    "theme": ["volume"],
+    "formula_latex": r"ts\_corr(\Delta \mathrm{Volume}, r_t, 12) \cdot \mathrm{decay\_linear}\left(\frac{\mathrm{Volume}}{ts\_mean(\mathrm{Volume},20)} - 1, 5\right)",
+    "columns_required": ["volume", "close"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 20,
-    "min_warmup_bars": 22,
-    "notes": "Rolling correlation between daily returns and volume changes; strongly positive values indicate volume-chasing rallies that historically revert.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 25,
+    "notes": "Captures whether volume changes confirm or contradict recent returns, conditioned on abnormal volume.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return negated 20-bar correlation between returns and volume changes."""
+    """Return volume-return co-movement conditioned on volume shocks."""
     close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
-    ret = safe_div(delta(close, 1), close.shift(1))
-    vol_chg = delta(volume, 1)
-    corr = ts_corr(ret, vol_chg, 20)
-    return -corr
+
+    vol_base = ts_mean(volume, 20)
+    vol_shock = safe_div(volume, vol_base) - 1.0
+
+    ret = safe_div(close, close.shift(1)) - 1.0
+    dvol = delta(volume, 1)
+    co_move = ts_corr(dvol, ret, 12)
+
+    return co_move * decay_linear(vol_shock, 5)

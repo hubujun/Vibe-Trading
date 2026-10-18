@@ -1,33 +1,26 @@
-"""crypto REVERSAL/VOLUME: volume-weighted intraday reversal pressure."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-ranked short-term reversal."""
 
 import pandas as pd
 
-from src.factors.base import safe_div, ts_mean
+from src.factors.base import delta, safe_div, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_reversal",
-    "nickname": "量价反转压力",
-    "theme": ["reversal", "volume"],
-    "formula_latex": "-\\mathrm{ts\\_mean}\\left(\\left(\\frac{C-L}{H-L}-0.5\\right)\\frac{V}{\\mathrm{ts\\_mean}(V,20)},5\\right)",
-    "columns_required": ["close", "high", "low", "volume"],
+    "nickname": "量能加权短期反转",
+    "theme": ["volume"],
+    "formula_latex": "-\\frac{\\Delta_5 close}{close_{t-5}} \\times \\mathrm{ts\\_rank}(volume,20)",
+    "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
     "min_warmup_bars": 25,
-    "notes": "Negative of volume-weighted close location within daily range; high-volume closes near highs signal overextension.",
+    "notes": "Negative 5-day return multiplied by rolling volume rank; high-volume recent moves are faded.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return negative volume-weighted intraday reversal pressure."""
     close = panel["close"].astype(float)
-    high = panel["high"].astype(float)
-    low = panel["low"].astype(float)
     volume = panel["volume"].astype(float)
-
-    pos = safe_div(close - low, high - low)
-    rel_vol = safe_div(volume, ts_mean(volume, 20))
-    pressure = (pos - 0.5) * rel_vol
-    return -ts_mean(pressure, 5)
+    ret_5 = safe_div(delta(close, 5), close.shift(5))
+    vol_rank = ts_rank(volume, 20)
+    return -ret_5 * vol_rank
