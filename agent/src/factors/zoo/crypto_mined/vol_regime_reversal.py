@@ -7,7 +7,7 @@ import pandas as pd
 from src.factors.base import delta, rank, safe_div, ts_mean, ts_std
 
 __alpha_meta__ = {
-    "id": "crypto_mined_volume_volatility_regime_reversal",
+    "id": "crypto_mined_vol_regime_reversal",
     "nickname": "VolumeVolRegimeReversal",
     "theme": ["volume"],
     "formula_latex": "-\\left(\\mathrm{rank}(\\mathrm{ts\\_mean}_{5}(r)) - 0.5\\right) \\times \\mathrm{rank}\\left(\\frac{V}{\\mathrm{ts\\_mean}_{20}(V)}\\right) \\times \\mathrm{rank}\\left(\\frac{\\mathrm{ts\\_std}_{5}(r)}{\\mathrm{ts\\_std}_{20}(r)}\\right)",
