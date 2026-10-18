@@ -7,7 +7,7 @@ import pandas as pd
 from src.factors.base import decay_linear, safe_div, zscore
 
 __alpha_meta__ = {
-    "id": "crypto_mined_volume_weighted_intraday_pressure",
+    "id": "crypto_mined_vol_wtd_intraday_pressure",
     "nickname": "量加权日内压力",
     "theme": ["volume"],
     "formula_latex": r"\mathrm{decay\_linear}\left(\mathrm{zscore}(V_t) \cdot \frac{C_t-O_t}{H_t-L_t}, 5\right)",
