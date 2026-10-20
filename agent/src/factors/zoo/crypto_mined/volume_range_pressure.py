@@ -1,34 +1,32 @@
-"""crypto VOLUME: volume-weighted intraday range pressure."""
+"""crypto VOLUME: volume-confirmed intraday range pressure."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import rank, safe_div, ts_mean, ts_rank
+from src.factors.base import safe_div, ts_mean, decay_linear
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_range_pressure",
-    "nickname": "量价振幅压力",
+    "nickname": "量价区间压力",
     "theme": ["volume"],
-    "formula_latex": "\\mathrm{rank}\\left( \\mathrm{ts\\_rank}\\left( \\frac{high-low}{close} \\cdot \\frac{volume}{\\mathrm{ts\\_mean}(volume,20)}, 20 \\right) \\right)",
-    "columns_required": ["high", "low", "close", "volume"],
+    "formula_latex": "\\mathrm{decay}_5\\left(\\frac{V_t}{\\mathrm{MA}_{20}(V)_t}\\cdot\\frac{2C_t-H_t-L_t}{H_t-L_t}\\right)",
+    "columns_required": ["close", "high", "low", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 10,
-    "min_warmup_bars": 39,
-    "notes": "Time-series rank of volume-weighted intraday range, then cross-sectional rank.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 25,
+    "notes": "Volume-scaled close location within the daily high-low range; positive when volume expands alongside closes near the high.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return cross-sectional rank of volume-weighted intraday range pressure."""
+    close = panel["close"].astype(float)
     high = panel["high"].astype(float)
     low = panel["low"].astype(float)
-    close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
-    vol_mean = ts_mean(volume, 20)
-    vol_ratio = safe_div(volume, vol_mean)
-    intraday_range = safe_div(high - low, close)
-    raw = intraday_range * vol_ratio
-    ts_score = ts_rank(raw, 20)
-    return rank(ts_score)
+
+    volume_ratio = safe_div(volume, ts_mean(volume, 20))
+    range_location = safe_div(2.0 * close - high - low, high - low)
+    raw = volume_ratio * range_location
+    return decay_linear(raw, 5)
