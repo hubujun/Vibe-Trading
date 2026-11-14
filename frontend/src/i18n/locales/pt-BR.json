@@ -44,16 +44,13 @@
       "runtime": "Confira conexões de corretoras e o estado de execução das operações.",
       "settings": "Configure modelos, fontes de dados e conexões de corretoras.",
       "pixelOffice": "Planeje e atribua tarefas de pesquisa. A atribuição não inicia a execução; os cargos são rótulos e não concedem permissões de negociação.",
-<<<<<<< HEAD
       "paperTrading": "Teste operações diárias com recursos fictícios. Nenhuma ordem é enviada à corretora. Os resultados excluem dividendos em dinheiro e não representam retorno total.",
       "researchArtifacts": "Salve e reutilize análises baseadas em evidências entre sessões.",
-      "researchLab": "Verifique custos, parâmetros fixados fora da amostra, fórmulas de fatores e evidências salvas."
-=======
+      "researchLab": "Verifique custos, parâmetros fixados fora da amostra, fórmulas de fatores e evidências salvas.",
       "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
       "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
       "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
       "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
->>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
     },
     "instructions": {
       "reports": "Primeiro peça ao assistente um backtest de uma estratégia e abra os resultados aqui. Baixe PDFs e documentos gerados no chat na conversa original.",
@@ -104,8 +101,10 @@
     "researchLab": "Laboratório de pesquisa",
     "autopilot": "Autopilot",
     "combo": "Strategy Combo",
-<<<<<<< HEAD
-    "portfolioStudio": "Portfolio Studio"
+    "portfolioStudio": "Portfolio Studio",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "researchArtifacts": {
     "compareTitle": "Comparação de revisões",
@@ -155,14 +154,6 @@
     "exportComparisonMarkdown": "Exportar comparação Markdown",
     "exporting": "Exportando…",
     "exportError": "Não foi possível exportar o artefato de pesquisa."
-=======
-    "portfolioStudio": "Portfolio Studio",
-    "about": "Sobre",
-    "sessionsLoadFailed": "Não foi possível carregar as conversas.",
-    "workbench": "Strategy Pipeline",
-    "factorHealth": "Factor Health",
-    "hunter": "Event Hunter"
->>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
   },
   "runtime": {
     "monitorBadge": "Monitor de Runtime",
@@ -3207,53 +3198,5 @@
     "xrayEmpty": "No X-ray results yet",
     "xrayHint": "Enter assets, weights and prices to analyze portfolio risk",
     "xrayInputTitle": "Holdings X-ray"
-  },
-  "analysis": {
-    "updated": "Atualizado",
-    "updating": "Calculando…",
-    "editing": "Parâmetros alterados",
-    "invalid": "Insira parâmetros válidos",
-    "failed": "Falha na análise",
-    "previousResult": "Exibindo o resultado dos parâmetros anteriores",
-    "lastComputed": "Calculado às {{time}}",
-    "advancedParameters": "Parâmetros avançados",
-    "chainOnDemand": "Carregue cotações quando precisar; o cálculo usa os prêmios informados.",
-    "allStrikes": "Mostrar todos os preços de exercício",
-    "nearAtm": "Mostrar próximos ao ATM",
-    "chainQuote": "Cotação do ativo {{ticker}}: {{price}}",
-    "lastFetched": "Obtido às {{time}}",
-    "assetsValidation": "Insira 2–20 ativos distintos separados por vírgulas, espaços ou ponto e vírgula.",
-    "windowObservations": "Observações de retorno",
-    "coverage": "{{count}} observações alinhadas · {{start}} a {{end}}",
-    "usedAssets": "Ativos usados: {{assets}}",
-    "missingAssets": "Cotações ausentes: {{assets}}",
-    "regimeMethod": "Os regimes usam correlação de Pearson; o método selecionado se aplica à matriz.",
-    "evaluateFactor": "Avaliar este fator",
-    "evaluateSelected": "Avaliar seleção ({{count}})",
-    "factorSelectionHint": "Avalie um fator ou compare poucos. Avaliar todo o catálogo demora mais.",
-    "resultLimit": "Linhas exibidas (não reduz o cálculo)",
-    "evaluationScope": "Serão avaliados {{count}} fatores em um universo de ações.",
-    "checkingData": "Verificando requisitos de dados…",
-    "ready_public_data": "Usa dados públicos. A disponibilidade real é verificada na execução.",
-    "ready_tushare_ready": "Tushare configurado. CSI 300 também precisa de permissões para preços diários, ajustes e composição histórica.",
-    "ready_tushare_token_missing": "CSI 300 precisa de token Tushare e permissões de dados. Configure-os ou escolha S&P 500.",
-    "ready_tushare_dependency_missing": "Instale Tushare ou escolha S&P 500.",
-    "ready_single_asset": "BTC-USDT é um único ativo; IC transversal exige um universo de ações. Escolha CSI 300 ou S&P 500.",
-    "stage_loading_data": "Carregando universo e histórico de preços…",
-    "stage_preparing_returns": "Preparando retornos futuros…",
-    "stage_computing": "Calculando pontuações de fatores…",
-    "backgroundJob": "Você pode sair da página e voltar à tarefa enquanto o servidor estiver ativo.",
-    "resumeJob": "Reconectar à tarefa",
-    "streamInterrupted": "Conexão interrompida. Reconecte para recuperar progresso e resultados.",
-    "jobExpired": "Tarefa expirada ou servidor reiniciado. Inicie outra avaliação.",
-    "source_unavailable": "Fonte indisponível ou não configurada",
-    "fetch_failed": "Falha na solicitação",
-    "no_data": "Sem cotações para este símbolo e período",
-    "factorCoverage": "Preços obtidos para {{count}} de {{total}} ações solicitadas.",
-    "survivorshipBias": "Usa os componentes atuais do índice; os resultados históricos têm viés de sobrevivência.",
-    "degradedUniverse": "A lista do índice não foi obtida; esta execução usa um universo alternativo menor e informado.",
-    "selectedFactor": "Fator selecionado: {{id}}. Apenas este fator será avaliado.",
-    "fundamentalsRequirement": "Fatores fundamentalistas exigem demonstrações SEC sem dados futuros e um universo de ações dos EUA (S&P 500).",
-    "noEvaluableFactors": "Nenhum fator pôde ser avaliado. Amplie o histórico e verifique os campos necessários e o universo de ações."
   }
 }

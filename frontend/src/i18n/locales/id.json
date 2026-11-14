@@ -44,16 +44,13 @@
       "runtime": "Periksa koneksi broker dan status pelaksanaan perdagangan.",
       "settings": "Atur model, sumber data, dan koneksi broker.",
       "pixelOffice": "Rencanakan dan tugaskan riset. Penugasan tidak memulai eksekusi; pangkat hanya label dan tidak memberikan izin transaksi.",
-<<<<<<< HEAD
       "paperTrading": "Uji transaksi harian dengan dana virtual. Tidak ada pesanan yang dikirim ke broker. Hasil tidak mencakup dividen tunai dan bukan imbal hasil total.",
       "researchArtifacts": "Simpan dan gunakan kembali analisis berbasis bukti antarsesi.",
-      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan."
-=======
+      "researchLab": "Periksa biaya, parameter terkunci di luar sampel, rumus faktor, dan bukti tersimpan.",
       "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
       "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
       "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
       "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
->>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
     },
     "instructions": {
       "reports": "Minta asisten melakukan backtest strategi terlebih dahulu, lalu buka hasilnya di sini. Unduh PDF dan dokumen yang dibuat di chat dari percakapan asal.",
@@ -78,10 +75,6 @@
     "reports": "Laporan backtest",
     "portfolio": "Posisi akun",
     "alphaZoo": "Riset faktor",
-<<<<<<< HEAD
-=======
-    "combo": "Strategy Combo",
->>>>>>> 0a310fd99 (fix(frontend): 完成上游导航/i18n 合并收尾并给 PageHelp 补缺键兜底)
     "settings": "Pengaturan",
     "correlation": "Korelasi aset",
     "optionsLab": "Analisis opsi",
@@ -109,7 +102,6 @@
     "combo": "Strategy Combo",
     "autopilot": "Autopilot",
     "portfolioStudio": "Portfolio Studio",
-    "sessionsLoadFailed": "Percakapan tidak dapat dimuat.",
     "workbench": "Strategy Pipeline",
     "factorHealth": "Factor Health",
     "hunter": "Event Hunter"
@@ -3206,53 +3198,5 @@
     "xrayEmpty": "No X-ray results yet",
     "xrayHint": "Enter assets, weights and prices to analyze portfolio risk",
     "xrayInputTitle": "Holdings X-ray"
-  },
-  "analysis": {
-    "updated": "Diperbarui",
-    "updating": "Menghitung…",
-    "editing": "Parameter berubah",
-    "invalid": "Masukkan parameter yang valid",
-    "failed": "Analisis gagal",
-    "previousResult": "Menampilkan hasil parameter sebelumnya",
-    "lastComputed": "Dihitung pada {{time}}",
-    "advancedParameters": "Parameter lanjutan",
-    "chainOnDemand": "Muat harga pasar saat diperlukan; perhitungan memakai premi yang Anda masukkan.",
-    "allStrikes": "Tampilkan semua harga strike",
-    "nearAtm": "Tampilkan dekat ATM",
-    "chainQuote": "Harga aset dasar {{ticker}}: {{price}}",
-    "lastFetched": "Diambil pada {{time}}",
-    "assetsValidation": "Masukkan 2–20 aset berbeda, dipisahkan koma, spasi, atau titik koma.",
-    "windowObservations": "Observasi imbal hasil",
-    "coverage": "{{count}} observasi selaras · {{start}} hingga {{end}}",
-    "usedAssets": "Aset yang digunakan: {{assets}}",
-    "missingAssets": "Harga tidak tersedia: {{assets}}",
-    "regimeMethod": "Rezim memakai korelasi Pearson; metode pilihan berlaku untuk matriks.",
-    "evaluateFactor": "Evaluasi faktor ini",
-    "evaluateSelected": "Evaluasi pilihan ({{count}})",
-    "factorSelectionHint": "Evaluasi satu faktor atau bandingkan beberapa. Seluruh katalog memerlukan waktu lebih lama.",
-    "resultLimit": "Baris yang ditampilkan (tidak mengurangi perhitungan)",
-    "evaluationScope": "{{count}} faktor akan dievaluasi pada semesta saham.",
-    "checkingData": "Memeriksa kebutuhan data…",
-    "ready_public_data": "Memakai data publik. Ketersediaan sebenarnya diperiksa saat dijalankan.",
-    "ready_tushare_ready": "Tushare dikonfigurasi. CSI 300 juga memerlukan izin harga harian, penyesuaian, dan anggota indeks historis.",
-    "ready_tushare_token_missing": "CSI 300 memerlukan token Tushare dan izin data. Atur di Pengaturan atau pilih S&P 500.",
-    "ready_tushare_dependency_missing": "Instal Tushare atau pilih S&P 500.",
-    "ready_single_asset": "BTC-USDT hanya satu aset; IC lintas aset memerlukan semesta saham. Pilih CSI 300 atau S&P 500.",
-    "stage_loading_data": "Memuat semesta dan riwayat harga…",
-    "stage_preparing_returns": "Menyiapkan imbal hasil mendatang…",
-    "stage_computing": "Menghitung skor faktor…",
-    "backgroundJob": "Anda dapat keluar dan kembali ke tugas ini selama server tetap berjalan.",
-    "resumeJob": "Hubungkan kembali tugas",
-    "streamInterrupted": "Koneksi terputus. Hubungkan kembali untuk mengambil kemajuan dan hasil.",
-    "jobExpired": "Tugas kedaluwarsa atau server dimulai ulang. Mulai evaluasi baru.",
-    "source_unavailable": "Sumber tidak tersedia atau belum dikonfigurasi",
-    "fetch_failed": "Permintaan gagal",
-    "no_data": "Tidak ada harga untuk simbol dan periode ini",
-    "factorCoverage": "Harga diperoleh untuk {{count}} dari {{total}} saham yang diminta.",
-    "survivorshipBias": "Menggunakan anggota indeks saat ini; hasil historis memiliki bias kelangsungan hidup.",
-    "degradedUniverse": "Daftar indeks tidak diperoleh; tugas ini memakai semesta cadangan yang lebih kecil dan diungkapkan.",
-    "selectedFactor": "Faktor dipilih: {{id}}. Hanya faktor ini yang dievaluasi.",
-    "fundamentalsRequirement": "Faktor fundamental memerlukan laporan SEC yang aman secara PIT dan semesta saham AS (S&P 500).",
-    "noEvaluableFactors": "Tidak ada faktor yang dapat dievaluasi. Perpanjang riwayat dan periksa bidang data yang diperlukan serta semesta saham."
   }
 }
