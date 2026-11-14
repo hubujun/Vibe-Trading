@@ -15,7 +15,7 @@ it("keeps every feature directly reachable and distinguishes tasks from tools an
   expect(within(screen.getByRole("region", { name: "Everyday research" })).getAllByRole("link").map((link) => link.getAttribute("href")))
     .toEqual(["/", "/desk", "/workbench", "/workbench/factors", "/workbench/hunter", "/reports", "/projects", "/paper-trading", "/portfolio"]);
   expect(within(screen.getByRole("region", { name: "Specialized analysis" })).getAllByRole("link").map((link) => link.getAttribute("href")))
-    .toEqual(["/alpha-zoo", "/options", "/portfolio-studio", "/correlation"]);
+    .toEqual(["/alpha-zoo", "/research-lab", "/options", "/portfolio-studio", "/correlation"]);
   expect(within(screen.getByRole("region", { name: "Automation & setup" })).getAllByRole("link").map((link) => link.getAttribute("href")))
     .toEqual(["/scheduled", "/runtime", "/settings"]);
   expect(screen.getByRole("link", { name: "Research assistant" })).toHaveAttribute("aria-current", "page");
