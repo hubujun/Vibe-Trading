@@ -174,7 +174,8 @@ start_backend() {
 cmd_autopilot_start() {
   cd "$ROOT/agent"
   # -u: launchd redirects stdio to a log file; unbuffered keeps diagnostics live.
-  exec env PYTHONPATH="$ROOT/agent" "$PYTHON_BIN" -u -c 'from src.providers.llm import _ensure_dotenv; _ensure_dotenv(); import cli, sys; raise SystemExit(cli.main(sys.argv[1:]))' autopilot start
+  # _ensure_dotenv lives in src.providers.settings (upstream e81200402 removed the llm facade).
+  exec env PYTHONPATH="$ROOT/agent" "$PYTHON_BIN" -u -c 'from src.providers.settings import _ensure_dotenv; _ensure_dotenv(); import cli, sys; raise SystemExit(cli.main(sys.argv[1:]))' autopilot start
 }
 
 cmd_backend_start() {
