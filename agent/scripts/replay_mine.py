@@ -45,7 +45,7 @@ AGENT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(AGENT_ROOT))
 os.chdir(AGENT_ROOT)
 
-from src.providers.llm import _ensure_dotenv  # noqa: E402
+from src.providers.settings import _ensure_dotenv  # noqa: E402
 
 _ensure_dotenv()
 

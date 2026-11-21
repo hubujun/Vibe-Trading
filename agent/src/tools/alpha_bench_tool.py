@@ -1094,7 +1094,7 @@ def _load_crypto_panel(start: str, end: str) -> dict[str, Any]:
         # The bench runner / scripts may not have gone through the full server
         # startup path which normally calls _ensure_dotenv().
         try:
-            from src.providers.llm import _ensure_dotenv as _load_dotenv
+            from src.providers.settings import _ensure_dotenv as _load_dotenv
 
             _load_dotenv()
         except Exception:
