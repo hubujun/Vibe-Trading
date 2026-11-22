@@ -1211,6 +1211,12 @@ export const api = {
       `/api/options-lab/surface?ticker=${encodeURIComponent(ticker)}`,
       { signal },
     ),
+  diagnoseVolatilitySurface: (body: SurfaceDiagnosticsRequest, signal?: AbortSignal) =>
+    request<SurfaceDiagnosticsResponse>("/options/volatility-surface/diagnostics", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    }),
   getOptionsChain: (ticker: string, expiration?: number, signal?: AbortSignal) => {
     const exp = expiration ? `&expiration=${expiration}` : "";
     return request<OptionsChain>(

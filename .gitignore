@@ -207,3 +207,6 @@ wiki/docs/zh/
 # holds hand-written specs/tickets that are tracked as part of the fork's work.
 .qoder/
 
+
+# Self-heal tool backups (agent writes *.bak-<date>-selfheal before patching)
+*.bak-*
