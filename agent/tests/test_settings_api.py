@@ -798,7 +798,7 @@ def test_update_source_orders_persists_and_hot_applies(
                     "market": "a_share",
                     "order": [
                         "tushare", "tencent", "mootdx", "baidu", "eastmoney",
-                        "baostock", "akshare", "gildata", "local",
+                        "baostock", "yahoo", "akshare", "local",
                     ],
                 },
             ],
@@ -837,7 +837,7 @@ def test_update_source_orders_reset_clears_override(
                     "market": "a_share",
                     "order": [
                         "tushare", "tencent", "mootdx", "baidu", "eastmoney",
-                        "baostock", "akshare", "gildata", "local",
+                        "baostock", "yahoo", "akshare", "local",
                     ],
                 },
             ],
