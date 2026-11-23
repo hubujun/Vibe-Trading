@@ -1,6 +1,7 @@
 import i18n from "@/i18n";
 import { authHeaders, withAuthTicket } from "@/lib/apiAuth";
 import type {
+  OptionsChainResponse,
   OptionsPayoffRequest,
   OptionsPayoffResponse,
   OptionsStrategyCompareRequest,
@@ -1219,7 +1220,7 @@ export const api = {
     }),
   getOptionsChain: (ticker: string, expiration?: number, signal?: AbortSignal) => {
     const exp = expiration ? `&expiration=${expiration}` : "";
-    return request<OptionsChain>(
+    return request<OptionsChainResponse>(
       `/api/options-lab/chain?ticker=${encodeURIComponent(ticker)}${exp}`,
       { signal },
     );
