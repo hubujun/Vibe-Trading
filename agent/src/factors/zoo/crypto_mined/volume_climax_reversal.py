@@ -1,28 +1,29 @@
-"""crypto VOLUME: volume-ranked short-term reversal."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume surge reversal factor."""
 
 import pandas as pd
 
-from src.factors.base import delta, safe_div, ts_mean, ts_rank
+from src.factors.base import delta, rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_climax_reversal",
     "nickname": "Volume Climax Reversal",
     "theme": ["volume"],
-    "formula_latex": r"-\mathrm{ts\_rank}_{20}(\mathrm{Volume}_t)\cdot\frac{\Delta_3 \mathrm{Close}_t}{\mathrm{ts\_mean}_3(\mathrm{Close}_t)}",
+    "formula_latex": r"\mathrm{rank}\left(\frac{V_t}{\mathrm{tsmean}_{20}(V)_t}\right)\left(1-\mathrm{rank}\left(\frac{C_t-C_{t-1}}{C_{t-1}}\right)\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
-    "min_warmup_bars": 20,
-    "notes": "Short-term price reversal multiplied by the time-series percentile of volume; large volume spikes with recent price moves receive stronger reversal signals.",
+    "min_warmup_bars": 21,
+    "notes": "High when a volume surge accompanies a negative one-day return, capturing reversal potential.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return a volume-surge reversal score aligned to the close panel."""
     close = panel["close"].astype(float)
-    volume = panel["volume"].reindex(index=close.index, columns=close.columns).astype(float)
-    price_move = safe_div(delta(close, 3), ts_mean(close, 3))
-    volume_rank = ts_rank(volume, 20)
-    return -volume_rank * price_move
+    volume = panel["volume"].astype(float)
+
+    ret = safe_div(delta(close, 1), close.shift(1))
+    vol_surge = safe_div(volume, ts_mean(volume, 20))
+
+    return rank(vol_surge) * (1.0 - rank(ret))
