@@ -1,33 +1,29 @@
-"""crypto VOLUME: volume-return coupling score."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-return coupling exhaustion."""
 
 import pandas as pd
 
-from src.factors.base import delta, rank, safe_div, ts_corr, ts_mean, ts_rank
+from src.factors.base import delta, safe_div, ts_corr, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_return_coupling",
-    "nickname": "Volume-return coupling",
+    "nickname": "量价耦合衰竭",
     "theme": ["volume"],
-    "formula_latex": "\\mathrm{rank}\\left(\\mathrm{ts\\_mean}\\left(\\mathrm{ts\\_corr}(\\Delta C_t,V_t/\\bar{V}_{20},10)\\cdot(\\mathrm{ts\\_rank}(V_t/\\bar{V}_{20},20)-0.5),5\\right)\\right)",
+    "formula_latex": r"-\mathrm{ts\_rank}\left(\mathrm{ts\_corr}\left(\frac{\Delta C}{C_{t-1}},\frac{\Delta V}{V_{t-1}},20\right),60\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 5,
-    "min_warmup_bars": 30,
-    "notes": "Short-window correlation between returns and relative volume, amplified when volume is unusually high.",
+    "decay_horizon": 10,
+    "min_warmup_bars": 80,
+    "notes": "Negative rolling rank of the 20-bar correlation between daily return and daily volume change; flags volume-price coupling exhaustion.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return a volume-return coupling score, aligned to close."""
+    """Return negative rolling rank of return-volume change correlation."""
     close = panel["close"].astype(float)
-    volume = panel["volume"].reindex(index=close.index, columns=close.columns).astype(float)
+    volume = panel["volume"].astype(float)
 
-    ret = delta(close, 1)
-    rel_volume = safe_div(volume, ts_mean(volume, 20))
-    volume_rank = ts_rank(rel_volume, 20)
-    coupling = ts_corr(ret, rel_volume, 10)
-    raw = ts_mean(coupling * (volume_rank - 0.5), 5)
-    return rank(raw)
+    ret1 = safe_div(delta(close, 1), close.shift(1))
+    vol_change = safe_div(delta(volume, 1), volume.shift(1))
+    coupling = ts_corr(ret1, vol_change, 20)
+    return -ts_rank(coupling, 60)
