@@ -1,35 +1,31 @@
-"""crypto REVERSAL: volume-confirmed range-position reversal."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-confirmed intraday reversal pressure."""
 
 import pandas as pd
 
-from src.factors.base import decay_linear, rank, safe_div, ts_mean
+from src.factors.base import rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_range_reversal",
     "nickname": "量能区间反转",
-    "theme": ["reversal", "volume", "microstructure"],
-    "formula_latex": r"\mathrm{rank}\left(\mathrm{decay\_linear}\left(-\mathrm{rank}(\mathrm{range\_pos})-\mathrm{rank}(\mathrm{vol\_pressure})-\mathrm{rank}(\mathrm{ret}_5),3\right)\right)",
+    "theme": ["volume"],
+    "formula_latex": "\\mathrm{rank}\\left(-\\frac{\\mathrm{close}-\\mathrm{low}}{\\mathrm{high}-\\mathrm{low}}\\cdot\\frac{\\mathrm{volume}}{\\mathrm{ts\\_mean}(\\mathrm{volume},20)}\\right)",
     "columns_required": ["close", "high", "low", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 3,
+    "decay_horizon": 5,
     "min_warmup_bars": 21,
-    "notes": "Short-term reversal score using close location in daily range, volume pressure, and 5-bar return.",
+    "notes": "Negative intraday close location weighted by relative volume; high closes on elevated volume are faded.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return a cross-sectional reversal score aligned to close."""
+    """Return cross-sectional rank of volume-confirmed range reversal."""
     close = panel["close"].astype(float)
     high = panel["high"].astype(float)
     low = panel["low"].astype(float)
     volume = panel["volume"].astype(float)
 
-    range_pos = safe_div(close - low, high - low) - 0.5
-    vol_pressure = safe_div(volume, ts_mean(volume, 20)) - 1.0
-    ret5 = safe_div(close, close.shift(5)) - 1.0
-
-    raw = -rank(range_pos) - rank(vol_pressure) - rank(ret5)
-    return rank(decay_linear(raw, 3))
+    close_loc = safe_div(close - low, high - low, eps=1e-12)
+    rel_vol = safe_div(volume, ts_mean(volume, 20), eps=1e-12)
+    raw = -1.0 * close_loc * rel_vol
+    return rank(raw)
