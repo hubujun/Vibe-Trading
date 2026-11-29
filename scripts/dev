@@ -175,7 +175,10 @@ cmd_autopilot_start() {
   cd "$ROOT/agent"
   # -u: launchd redirects stdio to a log file; unbuffered keeps diagnostics live.
   # _ensure_dotenv lives in src.providers.settings (upstream e81200402 removed the llm facade).
-  exec env PYTHONPATH="$ROOT/agent" "$PYTHON_BIN" -u -c 'from src.providers.settings import _ensure_dotenv; _ensure_dotenv(); import cli, sys; raise SystemExit(cli.main(sys.argv[1:]))' autopilot start
+  # Call the handler directly: upstream CLI refactor (886b10ee5 "dissolve legacy bridge")
+  # dropped the top-level `autopilot` subcommand, so `cli.main([...] autopilot start)`
+  # exits with "invalid choice: 'autopilot'" and KeepAlive loops forever.
+  exec env PYTHONPATH="$ROOT/agent" "$PYTHON_BIN" -u -c 'from src.providers.settings import _ensure_dotenv; _ensure_dotenv(); from src.crypto_autopilot.cli_entry import start_command; raise SystemExit(start_command())'
 }
 
 cmd_backend_start() {
