@@ -453,9 +453,16 @@ Be concise. Focus on actionable insights for the next mining cycle.
         if self._llm_provider is not None:
             return self._llm_provider
 
+        from src.config.accessor import get_env_config
+        from src.product.tool_policy import ToolPolicy
         from src.providers.llm import build_llm
 
-        chat = build_llm(model_name=self.config.deepseek_model)
+        # Upstream made `policy` keyword-only required on build_llm (same break
+        # class as the 11-21 autopilot start-up ImportError).
+        chat = build_llm(
+            policy=ToolPolicy.from_config(get_env_config()),
+            model_name=self.config.deepseek_model,
+        )
 
         def _invoke(prompt: str) -> Any:
             return chat.invoke(prompt)
