@@ -230,7 +230,13 @@ class AutoBacktester:
 
         # Invoke the backtest engine.
         try:
-            result_json = run_backtest(str(run_dir))
+            # Upstream made `roots` keyword-only required on run_backtest (file
+            # containment policy); omitting it broke every auto-backtest.
+            from src.config.accessor import get_env_config
+            from src.tools.path_utils import FileRoots
+
+            roots = FileRoots.from_config(get_env_config().api)
+            result_json = run_backtest(str(run_dir), roots=roots)
             result = json.loads(result_json)
         except (json.JSONDecodeError, Exception) as exc:  # noqa: BLE001
             logger.warning("AutoBacktester: run_backtest failed: %s", exc)
