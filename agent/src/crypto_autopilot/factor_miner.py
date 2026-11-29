@@ -646,9 +646,16 @@ class FactorMiner:
         if self._llm_provider is not None:
             return self._llm_provider
 
+        from src.config.accessor import get_env_config
+        from src.product.tool_policy import ToolPolicy
         from src.providers.llm import build_llm  # local import; heavy
 
-        chat = build_llm(model_name=self.model_name)
+        # Upstream made `policy` keyword-only required on build_llm; omitting it
+        # raised TypeError that the miner swallowed as "LLM call failed".
+        chat = build_llm(
+            policy=ToolPolicy.from_config(get_env_config()),
+            model_name=self.model_name,
+        )
 
         def _invoke(prompt: str) -> Any:
             # LangChain chat models accept a string and return an AIMessage.
