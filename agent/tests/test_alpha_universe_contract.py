@@ -31,4 +31,5 @@ def test_crypto_universes_are_registered() -> None:
 def test_tool_schema_describes_fork_universes(tool_class: type) -> None:
     description = tool_class.parameters["properties"]["universe"]["description"]
 
-    assert description.startswith("csi300 | sp500 | crypto")
+    # Upstream added nifty100; the fork keeps the crypto panel (btc-usdt alias).
+    assert description.startswith("csi300 | sp500 | nifty100 | crypto")
