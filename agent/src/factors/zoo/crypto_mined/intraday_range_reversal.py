@@ -1,4 +1,4 @@
-"""crypto VOLATILITY: short-horizon intraday range reversal."""
+"""crypto REVERSAL: intraday close-location mean reversion."""
 
 from __future__ import annotations
 
@@ -8,23 +8,25 @@ from src.factors.base import rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_intraday_range_reversal",
-    "nickname": "Intraday Range Reversal",
-    "theme": ["volatility", "reversal"],
-    "formula_latex": "-\\mathrm{rank}\\left(\\mathrm{ts\\_mean}\\left(\\frac{H_t-L_t}{C_t},5\\right)\\right)",
-    "columns_required": ["high", "low", "close"],
+    "nickname": "日内区间反转",
+    "theme": ["reversal"],
+    "formula_latex": r"\operatorname{rank}\left(-\operatorname{ts\_mean}_{5}\left(\frac{close-low}{high-low}-0.5\right)\right)",
+    "columns_required": ["close", "high", "low"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 5,
+    "decay_horizon": 2,
     "min_warmup_bars": 5,
-    "notes": "Negative cross-sectional rank of the 5-day average intraday high-low range scaled by close.",
+    "notes": "Negative 5-day mean of close location within the daily high-low range; favors oversold closes.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return a reversal factor that fades persistently wide intraday ranges."""
-    high = panel["high"].astype(float)
-    low = panel["low"].astype(float)
+    """Return cross-sectional rank of negative intraday close-location mean."""
     close = panel["close"].astype(float)
-    range_pct = safe_div(high - low, close)
-    avg_range = ts_mean(range_pct, 5)
-    return -rank(avg_range)
+    high = panel["high"].reindex(index=close.index, columns=close.columns).astype(float)
+    low = panel["low"].reindex(index=close.index, columns=close.columns).astype(float)
+
+    close_loc = safe_div(close - low, high - low)
+    centered_loc = close_loc - 0.5
+    mean_loc = ts_mean(centered_loc, 5)
+    return rank(-mean_loc)
