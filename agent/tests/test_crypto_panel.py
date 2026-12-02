@@ -45,8 +45,14 @@ def test_universe_tag_crypto():
 
 
 def test_universe_tag_contains_all_expected_keys():
-    """All expected universes are registered."""
-    assert set(abt._UNIVERSE_TAG.keys()) == {"csi300", "sp500", "btc-usdt", "crypto"}
+    """All expected universes are registered (upstream equity keys + fork crypto)."""
+    assert set(abt._UNIVERSE_TAG.keys()) == {
+        "csi300",
+        "sp500",
+        "nifty100",
+        "btc-usdt",
+        "crypto",
+    }
 
 
 def test_load_crypto_panel_multi_symbol(monkeypatch):
