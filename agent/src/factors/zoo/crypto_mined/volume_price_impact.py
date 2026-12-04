@@ -1,40 +1,27 @@
-"""crypto VOLUME: decayed price impact per unit of typical traded volume."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-normalized price impact."""
 
 import pandas as pd
 
-from src.factors.base import decay_linear, delta, safe_div, ts_mean, zscore
+from src.factors.base import delta, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_price_impact",
-    "nickname": "量价冲击衰减",
+    "nickname": "量能价格冲击",
     "theme": ["volume"],
-    "formula_latex": (
-        "z\\left(\\mathrm{decay}_{10}\\left("
-        "\\frac{\\Delta C_t}{\\mathrm{mean}_{20}(V_t)}\\right)\\right)"
-    ),
+    "formula_latex": "-\\mathrm{ts\\_mean}\\left(\\frac{|\\Delta close_t / close_{t-1}|}{volume_t},20\\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 10,
-    "min_warmup_bars": 30,
-    "notes": (
-        "Per-bar close change divided by the 20-bar average volume, i.e. the price "
-        "impact achieved by one unit of 'typical' turnover. Smoothed with a 10-bar "
-        "linear decay and cross-sectionally z-scored. High values mean the market "
-        "moves aggressively on relatively little volume, a signature of thin books "
-        "and latent demand pressure."
-    ),
+    "min_warmup_bars": 20,
+    "notes": "Negative 20-bar average absolute return per unit volume; captures volume-adjusted price impact.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return the decayed, cross-sectionally standardised volume price impact."""
+    """Return negative volume-normalized price impact, aligned to close."""
     close = panel["close"].astype(float)
-    volume = panel["volume"].astype(float)
-
-    typical_volume = ts_mean(volume, 20)
-    impact = safe_div(delta(close, 1), typical_volume)
-    smoothed = decay_linear(impact, 10)
-    return zscore(smoothed)
+    volume = panel["volume"].astype(float).reindex(index=close.index, columns=close.columns)
+    ret1 = safe_div(delta(close, 1), close.shift(1))
+    impact = safe_div(ret1.abs(), volume)
+    return -ts_mean(impact, 20)
