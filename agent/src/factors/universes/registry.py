@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.factors.universes import csi300, nifty100, sp500
+from src.factors.universes import csi300, crypto, nifty100, sp500
 from src.factors.universes.spec import BenchUniverse
 
 BTC_USDT = BenchUniverse(
@@ -26,9 +26,19 @@ BTC_USDT = BenchUniverse(
 
 #: Every benchmark universe in display order. A plain dict so tests can swap
 #: an entry with ``monkeypatch.setitem``.
+#:
+#: ``crypto`` is fork-local: upstream ships only the single-asset ``btc-usdt``
+#: placeholder above, but this fork benchmarks the crypto factor zoo on a
+#: multi-instrument OKX panel (see :mod:`src.factors.universes.crypto`).
 BENCH_UNIVERSES: dict[str, BenchUniverse] = {
     universe.key: universe
-    for universe in (csi300.UNIVERSE, sp500.UNIVERSE, nifty100.UNIVERSE, BTC_USDT)
+    for universe in (
+        csi300.UNIVERSE,
+        sp500.UNIVERSE,
+        nifty100.UNIVERSE,
+        crypto.UNIVERSE,
+        BTC_USDT,
+    )
 }
 
 DEFAULT_BENCH_UNIVERSE = csi300.UNIVERSE.key

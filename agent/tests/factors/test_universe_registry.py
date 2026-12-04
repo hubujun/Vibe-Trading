@@ -73,11 +73,13 @@ def test_readiness_is_read_where_the_module_reads_it(monkeypatch: pytest.MonkeyP
 
 
 def test_lookups_partition_the_table() -> None:
-    assert panel_universe_keys() == ["csi300", "sp500", "nifty100"]
+    # `crypto` is the fork's multi-asset panel, registered ahead of the
+    # single-asset `btc-usdt` placeholder upstream ships for rejection messages.
+    assert panel_universe_keys() == ["csi300", "sp500", "nifty100", "crypto"]
     assert single_asset_keys() == ["btc-usdt"]
     assert metadata_aliases() == {
         "csi300": "equity_cn", "sp500": "equity_us",
-        "nifty100": "equity_in", "btc-usdt": "crypto",
+        "nifty100": "equity_in", "crypto": "crypto", "btc-usdt": "crypto",
     }
     assert fundamental_keys() == ["sp500"]
     assert fundamental_source_note() == "SEC US filings (sp500)"
@@ -85,9 +87,9 @@ def test_lookups_partition_the_table() -> None:
 
 def test_get_panel_universe_rejects_single_asset_and_unknown_keys() -> None:
     assert get_panel_universe("sp500") is BENCH_UNIVERSES["sp500"]
-    with pytest.raises(ValueError, match=r"^btc-usdt is single-asset; .*csi300, sp500, nifty100\.$"):
+    with pytest.raises(ValueError, match=r"^btc-usdt is single-asset; .*csi300, sp500, nifty100, crypto\.$"):
         get_panel_universe("btc-usdt")
-    with pytest.raises(ValueError, match=r"universe 'hsi' not recognized; expected one of \['csi300', 'nifty100', 'sp500'\]"):
+    with pytest.raises(ValueError, match=r"universe 'hsi' not recognized; expected one of \['crypto', 'csi300', 'nifty100', 'sp500'\]"):
         get_panel_universe("hsi")
 
 

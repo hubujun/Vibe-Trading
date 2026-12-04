@@ -74,8 +74,10 @@ def client():
 
 def test_core_api_and_cli_universe_contracts_derive_from_the_registry():
     # API accepts BTC only to return its existing explicit single-asset error.
-    assert list(BENCH_UNIVERSES) == ["csi300", "sp500", "nifty100", "btc-usdt"]
-    assert cli._UNIVERSE_CHOICES == panel_universe_keys() == ["csi300", "sp500", "nifty100"]
+    assert list(BENCH_UNIVERSES) == ["csi300", "sp500", "nifty100", "crypto", "btc-usdt"]
+    assert cli._UNIVERSE_CHOICES == panel_universe_keys() == [
+        "csi300", "sp500", "nifty100", "crypto"
+    ]
     assert cli._LIST_UNIVERSE_ALIASES == metadata_aliases()
     assert cli._LIST_UNIVERSE_ALIASES["nifty100"] == "equity_in"
     assert "nifty100" not in api._VALID_UNIVERSES  # benchmark alias, not metadata
@@ -385,7 +387,13 @@ def test_discovered_tool_schemas_advertise_nifty100_without_changing_old_descrip
     assert tool_name in discovered.tool_names
     field = definitions[tool_name]["parameters"]["properties"]["universe"]
     description = field["description"]
-    assert description.replace(" | nifty100", "") == previous_description
+    # Universe names are prepended from the registry; the wording after the
+    # first sentence must stay exactly as it was. `nifty100` came from upstream
+    # and `crypto` is this fork's multi-asset panel, so both are stripped here.
+    baseline = description
+    for added in (" | nifty100", " | crypto"):
+        baseline = baseline.replace(added, "")
+    assert baseline == previous_description
     advertised = description.split(".", 1)[0].split(" | ")
     assert advertised == cli._UNIVERSE_CHOICES
     assert set(advertised) == set(BENCH_UNIVERSES) - set(single_asset_keys())

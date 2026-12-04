@@ -130,8 +130,18 @@ def _load_universe_panel(
     if use_cache and cache_path.is_file():
         cached = _read_pickle_cache(cache_path)
         if cached is not None:
-            logger.info("universe %s: loaded from cache %s", universe, cache_path)
-            return cached
+            # A universe may reject a cache whose column set changed (e.g. the
+            # crypto panel gaining funding_rate / oi / onchain:*); refetch
+            # instead of letting factors starve on the stale columns.
+            if spec.cache_validator is not None and not spec.cache_validator(cached):
+                logger.info(
+                    "universe %s: cached panel schema is stale; refetching %s",
+                    universe,
+                    cache_path,
+                )
+            else:
+                logger.info("universe %s: loaded from cache %s", universe, cache_path)
+                return cached
 
     panel = spec.load(start, end)
 
