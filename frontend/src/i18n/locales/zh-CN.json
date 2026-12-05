@@ -4550,40 +4550,5 @@
     "saved": "QVeris 设置已保存",
     "testFailed": "QVeris 请求失败",
     "notConfigured": "未配置"
-  },
-  "pixelOffice": {
-    "title": "像素办公室",
-    "description": "规划和分配研究任务。分配任务不会启动执行；职级只是标签，不授予交易权限。",
-    "refresh": "刷新",
-    "loading": "正在加载办公室…",
-    "unavailable": "办公室不可用，请刷新重试。",
-    "floor": "办公区",
-    "taskCount": "未完成任务：{{count}}",
-    "board": "任务板",
-    "empty": "暂无任务。",
-    "assignee": "负责人",
-    "unassigned": "未分配",
-    "result": "完成结果",
-    "complete": "记录完成",
-    "create": "创建任务",
-    "taskTitle": "任务标题",
-    "instructions": "任务说明",
-    "priority": "优先级",
-    "ranksTitle": "组织职级",
-    "priorities": {
-      "low": "低",
-      "normal": "普通",
-      "high": "高"
-    },
-    "statuses": {
-      "queued": "待分配",
-      "assigned": "已分配",
-      "completed": "已完成"
-    },
-    "ranks": {
-      "Operator": "成员",
-      "Senior": "资深成员",
-      "Lead": "负责人"
-    }
   }
 }

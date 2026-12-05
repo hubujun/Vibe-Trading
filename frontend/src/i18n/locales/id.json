@@ -4550,40 +4550,5 @@
     "xrayEmpty": "No X-ray results yet",
     "xrayHint": "Enter assets, weights and prices to analyze portfolio risk",
     "xrayInputTitle": "Holdings X-ray"
-  },
-  "pixelOffice": {
-    "title": "Kantor piksel",
-    "description": "Rencanakan dan tugaskan riset. Penugasan tidak memulai eksekusi; pangkat hanya label dan tidak memberikan izin transaksi.",
-    "refresh": "Muat ulang",
-    "loading": "Memuat kantor…",
-    "unavailable": "Kantor tidak tersedia. Coba muat ulang.",
-    "floor": "Area kantor",
-    "taskCount": "Tugas terbuka: {{count}}",
-    "board": "Papan tugas",
-    "empty": "Belum ada tugas.",
-    "assignee": "Penanggung jawab",
-    "unassigned": "Belum ditugaskan",
-    "result": "Hasil penyelesaian",
-    "complete": "Catat penyelesaian",
-    "create": "Buat tugas",
-    "taskTitle": "Judul tugas",
-    "instructions": "Instruksi",
-    "priority": "Prioritas",
-    "ranksTitle": "Pangkat organisasi",
-    "priorities": {
-      "low": "Rendah",
-      "normal": "Normal",
-      "high": "Tinggi"
-    },
-    "statuses": {
-      "queued": "Mengantre",
-      "assigned": "Ditugaskan",
-      "completed": "Selesai"
-    },
-    "ranks": {
-      "Operator": "Anggota",
-      "Senior": "Senior",
-      "Lead": "Pemimpin"
-    }
   }
 }
