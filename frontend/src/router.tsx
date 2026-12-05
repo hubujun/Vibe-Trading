@@ -50,9 +50,6 @@ const AlphaZoo = lazy(() =>
 const OptionsLab = lazy(() =>
   import("@/pages/OptionsLab").then((m) => ({ default: m.OptionsLab })),
 );
-const PixelOffice = lazy(() =>
-  import("@/pages/PixelOffice").then((m) => ({ default: m.PixelOffice })),
-);
 const PortfolioStudio = lazy(() =>
   import("@/pages/PortfolioStudio").then((m) => ({ default: m.PortfolioStudio })),
 );
