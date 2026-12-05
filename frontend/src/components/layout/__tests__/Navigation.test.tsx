@@ -54,7 +54,7 @@ it("opens a labeled feature menu in compact mode and returns focus on Escape", (
   expect(within(menu).getByText("Options analysis")).toBeVisible();
   expect(within(menu).getByText("Scheduled research")).toBeVisible();
   expect(within(menu).getByText("Trading status")).toBeVisible();
-  expect(within(menu).getAllByRole("link")).toHaveLength(17);
+  expect(within(menu).getAllByRole("link")).toHaveLength(16);
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("navigation", { name: "Browse features" })).not.toBeInTheDocument();
   expect(trigger).toHaveFocus();
