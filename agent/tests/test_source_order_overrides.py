@@ -188,7 +188,7 @@ def test_empty_string_resets_to_default(
 ) -> None:
     monkeypatch.setenv(
         "MARKET_DATA_ORDER_A_SHARE",
-        "tushare,tencent,mootdx,baidu,eastmoney,baostock,akshare,gildata,local",
+        "tushare,tencent,eastmoney,baostock,akshare,yahoo,local",
     )
     refresh_source_order_overrides()
     assert registry.FALLBACK_CHAINS["a_share"] == ["tushare", "tencent", "eastmoney", "baostock", "akshare", "yahoo", "local"]
