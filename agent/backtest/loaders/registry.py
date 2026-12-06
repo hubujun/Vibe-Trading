@@ -178,8 +178,9 @@ def is_no_network_fallback_source(source: str) -> bool:
 # REST fallbacks placed deeper in the chain.
 FALLBACK_CHAINS: dict[str, list[str]] = {
     "a_share": [
+        # baidu/mootdx retired from the default chain by upstream's reviewed
+        # ordering (2026-12); baidu stays registered for source="baidu" use.
         "tencent",
-        "baidu",
         "eastmoney",
         "baostock",
         "yahoo",
