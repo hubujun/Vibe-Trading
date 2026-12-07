@@ -1,33 +1,30 @@
-"""crypto REVERSAL: volume-weighted intraday range reversal."""
+"""crypto VOLUME: volume-weighted range reversal."""
 
 import pandas as pd
 
-from src.factors.base import safe_div, signed_power, ts_mean
+from src.factors.base import rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_range_reversal",
-    "nickname": "量价日内反转",
-    "theme": ["reversal", "volume"],
-    "formula_latex": "-\\mathrm{TSMean}_{5}\\left(\\frac{Close-Open}{High-Low}\\sqrt{\\frac{Volume}{\\mathrm{TSMean}_{20}(Volume)}}\\right)",
-    "columns_required": ["close", "open", "high", "low", "volume"],
+    "nickname": "Volume-weighted range reversal",
+    "theme": ["volume"],
+    "formula_latex": r"-\mathrm{rank}\left(\mathrm{tsmean}_{5}\left(\frac{\mathrm{high}-\mathrm{low}}{\mathrm{close}} \times \mathrm{rank}\left(\frac{\mathrm{volume}}{\mathrm{tsmean}_{20}(\mathrm{volume})}\right)\right)\right)",
+    "columns_required": ["high", "low", "close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
-    "min_warmup_bars": 24,
-    "notes": "Intraday close-open position within the bar range, volume weighted, smoothed and negated for reversal.",
+    "min_warmup_bars": 20,
+    "notes": "Mean-reversal signal: high recent range with above-baseline volume is penalized.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return the smoothed negative volume-weighted intraday range position."""
-    close = panel["close"].astype(float)
-    open_ = panel["open"].astype(float)
     high = panel["high"].astype(float)
     low = panel["low"].astype(float)
+    close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
-
-    bar_range = high - low
-    intraday_pos = safe_div(close - open_, bar_range)
-    vol_ratio = safe_div(volume, ts_mean(volume, 20))
-    weighted = intraday_pos * signed_power(vol_ratio, 0.5)
-    return -ts_mean(weighted, 5)
+    rel_range = safe_div(high - low, close)
+    vol_baseline = ts_mean(volume, 20)
+    vol_rank = rank(safe_div(volume, vol_baseline))
+    weighted_range = ts_mean(rel_range * vol_rank, 5)
+    return -rank(weighted_range)
