@@ -816,7 +816,12 @@ def test_analyze_strategy_failure_degrades_gracefully(
         raise RuntimeError("boom")
 
     monkeypatch.setattr("src.tools.trade_journal_tool._compute_strategy", boom)
-    result = json.loads(analyze_trade_journal(str(_write_full_journal(allow_tmp))))
+    result = json.loads(
+        analyze_trade_journal(
+            str(_write_full_journal(allow_tmp)),
+            roots=FileRoots.from_config(get_env_config().api),
+        )
+    )
     assert result["strategy_features"]["status"] == "error"
     assert "boom" in result["strategy_features"]["error"]
     # profile/behavior unaffected by strategy failure
