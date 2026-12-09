@@ -5,7 +5,7 @@ import pandas as pd
 from src.factors.base import rank, safe_div, ts_mean
 
 __alpha_meta__ = {
-    "id": "crypto_mined_relative_volume_range_compression",
+    "id": "crypto_mined_rel_vol_range_compression",
     "nickname": "相对量能区间压缩",
     "theme": ["volume"],
     "formula_latex": "-\\mathrm{rank}\\left(\\mathrm{ts\\_mean}\\left(\\frac{H_t-L_t}{C_t}\\cdot\\frac{V_t}{\\mathrm{ts\\_mean}(V_t,20)},10\\right)\\right)",
