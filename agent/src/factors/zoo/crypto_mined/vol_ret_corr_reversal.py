@@ -7,7 +7,7 @@ import pandas as pd
 from src.factors.base import delta, rank, safe_div, ts_corr, ts_rank
 
 __alpha_meta__ = {
-    "id": "crypto_mined_volume_return_correlation_reversal",
+    "id": "crypto_mined_vol_ret_corr_reversal",
     "nickname": "量价相关反转",
     "theme": ["volume", "microstructure"],
     "formula_latex": "-\\mathrm{rank}\\left(\\mathrm{ts\\_rank}\\left(\\mathrm{corr}(volume,\\frac{\\Delta_1 close}{close},10),20\\right)\\right)",
