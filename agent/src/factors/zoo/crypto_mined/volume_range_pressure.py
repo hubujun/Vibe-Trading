@@ -1,33 +1,30 @@
-"""crypto VOLUME: volume-range correlation pressure factor."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-weighted range pressure reversal."""
 
 import pandas as pd
 
-from src.factors.base import safe_div, ts_corr, ts_rank
+from src.factors.base import decay_linear, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_range_pressure",
-    "nickname": "Volume Range Pressure",
+    "nickname": "Volume-Weighted Range Pressure",
     "theme": ["volume"],
-    "formula_latex": "\\mathrm{ts\\_corr}(V,\\frac{H-L}{C},10)\\cdot\\left(\\mathrm{ts\\_rank}(V,20)-0.5\\right)",
-    "columns_required": ["high", "low", "close", "volume"],
+    "formula_latex": r"\operatorname{decay}_{5}\left( -\operatorname{CLV}_t \cdot \left(\frac{V_t}{\operatorname{tsmean}_{20}(V)_t}-1\right) \right),\quad \operatorname{CLV}_t=\frac{(C_t-L_t)-(H_t-C_t)}{H_t-L_t}",
+    "columns_required": ["close", "high", "low", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
-    "min_warmup_bars": 20,
-    "notes": "Measures whether volume expansion is associated with intraday range expansion.",
+    "min_warmup_bars": 24,
+    "notes": "High values indicate weakness near the low of the bar accompanied by volume expansion, a volume-driven reversal signal.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return the volume/range correlation weighted by relative volume rank."""
     close = panel["close"].astype(float)
-    high = panel["high"].astype(float)
-    low = panel["low"].astype(float)
-    volume = panel["volume"].astype(float)
+    high = panel["high"].reindex(index=close.index, columns=close.columns).astype(float)
+    low = panel["low"].reindex(index=close.index, columns=close.columns).astype(float)
+    volume = panel["volume"].reindex(index=close.index, columns=close.columns).astype(float)
 
-    intraday_range = safe_div(high - low, close)
-    range_volume_corr = ts_corr(volume, intraday_range, 10)
-    volume_rank = ts_rank(volume, 20) - 0.5
-    return range_volume_corr * volume_rank
+    clv = safe_div((close - low) - (high - close), high - low)
+    vol_surprise = safe_div(volume, ts_mean(volume, 20)) - 1.0
+    raw = -clv * vol_surprise
+    return decay_linear(raw, 5)
