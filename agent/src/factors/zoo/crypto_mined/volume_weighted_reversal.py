@@ -1,32 +1,29 @@
-"""crypto VOLUME: volume-weighted intraday reversal."""
-
-from __future__ import annotations
+"""crypto VOLUME: volume-weighted short-term reversal."""
 
 import pandas as pd
 
-from src.factors.base import decay_linear, safe_div, ts_rank
+from src.factors.base import decay_linear, safe_div, signed_power, ts_mean, zscore
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_reversal",
-    "nickname": "成交量加权日内反转",
+    "nickname": "Volume-Weighted Reversal",
     "theme": ["volume"],
-    "formula_latex": r"-\mathrm{Decay}_5\left(\frac{C-O}{O}\cdot(\mathrm{ts\_rank}(V,20)-0.5)\right)",
-    "columns_required": ["open", "close", "volume"],
+    "formula_latex": r"-\operatorname{decay}_{3}\left( \operatorname{sgn}(r_t)\sqrt{|r_t|} \cdot z\left(\frac{V_t}{\operatorname{tsmean}_{20}(V)_t}\right) \right)",
+    "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 5,
-    "min_warmup_bars": 25,
-    "notes": "Negative intraday return weighted by recent volume rank, capturing volume-confirmed overreaction reversal.",
+    "decay_horizon": 3,
+    "min_warmup_bars": 22,
+    "notes": "Short-term reversal amplified by cross-sectional abnormal volume; high values favor prior high-volume down moves.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return a volume-weighted intraday reversal signal."""
     close = panel["close"].astype(float)
-    open_ = panel["open"].reindex(index=close.index, columns=close.columns).astype(float)
     volume = panel["volume"].reindex(index=close.index, columns=close.columns).astype(float)
 
-    intraday_ret = safe_div(close - open_, open_)
-    vol_rank = ts_rank(volume, 20)
-    raw = -intraday_ret * (vol_rank - 0.5)
-    return decay_linear(raw, 5)
+    ret_1 = safe_div(close, close.shift(1)) - 1.0
+    vol_ratio = safe_div(volume, ts_mean(volume, 20))
+    vol_z = zscore(vol_ratio)
+    raw = -signed_power(ret_1, 0.5) * vol_z
+    return decay_linear(raw, 3)
