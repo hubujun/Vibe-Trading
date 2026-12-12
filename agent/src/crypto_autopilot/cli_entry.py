@@ -121,15 +121,15 @@ def start_command(args: Any = None) -> int:
     print(f"  trade every {config.trade_interval_minutes}m")
     print(f"  feedback every {config.feedback_interval_hours}h")
 
-    # Close the SDM decay loop: factors registered in the strategy store
+    # Close the SDM decay loop: factors registered in the SDM artifact store
     # are scanned each feedback cycle and auto-retired when IC/Sharpe decay.
     orchestrator = AutopilotOrchestrator(config=config)
     try:
-        from src.strategy_store._shared import get_store
+        from src.crypto_autopilot.sdm_store import get_autopilot_store
 
         decay_manager = AutopilotDecayManager(
             factor_store=orchestrator._factor_store,
-            strategy_store=get_store(),
+            strategy_store=get_autopilot_store(),
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("SDM decay integration unavailable: %s", exc)
