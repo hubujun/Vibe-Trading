@@ -17,9 +17,9 @@ from src.crypto_autopilot.decay_integration import AutopilotDecayManager
 from src.crypto_autopilot.factor_store import FactorStore
 from src.crypto_autopilot.notifier import AutopilotNotifier
 from src.crypto_autopilot.types import FactorCandidate, FactorLifecycle
-from src.strategy_store.decay import DecayEvaluator, DecayThresholds
-from src.strategy_store.models import Artifact, ArtifactStatus, ArtifactType, BenchResult
-from src.strategy_store.store import InMemoryStrategyStore
+from src.projects.decay import DecayEvaluator, DecayThresholds
+from src.projects.sdm_models import Artifact, ArtifactStatus, ArtifactType, BenchResult
+from tests.crypto_autopilot.inmem_artifact_store import InMemoryArtifactStore
 
 __all__ = []
 
@@ -46,9 +46,9 @@ def _add_decaying_benches(factor_store: FactorStore, alpha_id: str) -> None:
 
 
 @pytest.fixture
-def sdm_store() -> InMemoryStrategyStore:
+def sdm_store() -> InMemoryArtifactStore:
     """An in-memory SDM strategy store."""
-    return InMemoryStrategyStore()
+    return InMemoryArtifactStore()
 
 
 @pytest.fixture
@@ -186,7 +186,7 @@ class TestEdgeCases:
         def _boom() -> None:
             raise RuntimeError("store unavailable")
 
-        monkeypatch.setattr("src.strategy_store._shared.get_store", _boom)
+        monkeypatch.setattr("src.crypto_autopilot.sdm_store.get_autopilot_store", _boom)
         summary = manager.run_scan()
         assert summary == {
             "scanned": 0, "signals": {}, "retired": [], "transitions": [], "insufficient_data": 0,

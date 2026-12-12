@@ -8,8 +8,8 @@ import logging
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.agent.memory import WorkspaceMemory
-from src.agent.skills import SkillsLoader
+from src.product.resources.memory import WorkspaceMemory
+from src.product.resources.skills import SkillsLoader
 from src.agent.tools import ToolRegistry
 from src.data_gateway.guidance import DATA_ACCESS_POLICY
 

@@ -14,8 +14,8 @@ import pytest
 
 from src.crypto_autopilot.factor_store import FactorStore
 from src.crypto_autopilot.types import FactorCandidate, FactorLifecycle
-from src.strategy_store.models import ArtifactStatus, ArtifactType
-from src.strategy_store.store import InMemoryStrategyStore
+from src.projects.sdm_models import ArtifactStatus, ArtifactType
+from tests.crypto_autopilot.inmem_artifact_store import InMemoryArtifactStore
 
 __all__ = []
 
@@ -31,9 +31,9 @@ def _make_candidate(alpha_id: str = "crypto_mined_test") -> FactorCandidate:
 
 
 @pytest.fixture
-def sdm_store() -> InMemoryStrategyStore:
+def sdm_store() -> InMemoryArtifactStore:
     """An in-memory SDM strategy store."""
-    return InMemoryStrategyStore()
+    return InMemoryArtifactStore()
 
 
 @pytest.fixture
@@ -152,7 +152,7 @@ class TestBenchRecording:
         assert bench.ic_positive_ratio == 0.6
         assert bench.t_stat == 2.1
         assert bench.sharpe == 1.2
-        assert bench.bench_type == "backtest"
+        assert bench.bench_type == "initial"
 
     def test_record_bench_ignores_unknown_keys(self, factor_store, sdm_store) -> None:
         """Extra metric keys are ignored without raising."""

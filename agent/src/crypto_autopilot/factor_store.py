@@ -22,7 +22,7 @@ from typing import Any
 from src.crypto_autopilot.factor_miner import _assemble_module_source
 from src.crypto_autopilot.types import FactorCandidate, FactorLifecycle
 from src.factors.registry import reset_default_registry
-from src.strategy_store.models import Artifact, ArtifactStatus, ArtifactType, BenchResult
+from src.projects.sdm_models import Artifact, ArtifactStatus, ArtifactType, BenchResult
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,15 @@ _LIFECYCLE_TO_ARTIFACT_STATUS: dict[FactorLifecycle, ArtifactStatus] = {
     FactorLifecycle.PAPER_VALIDATED: ArtifactStatus.ACTIVE,
     FactorLifecycle.LIVE_DEPLOYED: ArtifactStatus.ACTIVE,
     FactorLifecycle.RETIRED: ArtifactStatus.DISABLED,
+}
+
+#: Bench-type labels the SDM artifact store accepts (``src.projects.store``
+#: validates against ``BENCH_TYPES``).  The autopilot's phase labels map onto
+#: the closest SDM category so decay history keeps accumulating.
+_BENCH_TYPE_TO_SDM: dict[str, str] = {
+    "backtest": "initial",
+    "paper": "periodic",
+    "live": "periodic",
 }
 
 #: Regex for valid zoo id tokens (lowercase, digits, underscore).
@@ -275,7 +284,7 @@ class FactorStore:
             store.record_bench(
                 BenchResult(
                     artifact_id=alpha_id,
-                    bench_type=bench_type,
+                    bench_type=_BENCH_TYPE_TO_SDM.get(bench_type, "manual"),
                     ic_mean=_as_float(metrics.get("ic_mean")),
                     ic_std=_as_float(metrics.get("ic_std")),
                     ir=_as_float(metrics.get("ic_ir")) or _as_float(metrics.get("ir")),
