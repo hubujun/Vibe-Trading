@@ -153,13 +153,16 @@ test.describe("策略流水线栏目 E2E", () => {
 
   test("生命周期记录: 默认折叠, 点击展开有履历", async ({ page }) => {
     await page.goto("/workbench");
+    // 先等策略数据落地: 数据未到时 strategy 为空, 展开只会渲染「暂无履历」(2026-12-12 假红根因)
+    const labels = await waitForOptions(page);
+    await selectBaseStrategy(page, labels);
     const btn = page.getByText("流水线生命周期记录", { exact: false }).first();
     await expect(btn).toBeVisible();
     // 默认折叠: 内容不可见
     await expect(page.getByText(/seeded|重建: 从注册表恢复/)).toHaveCount(0);
     await btn.click();
     await page.waitForTimeout(500);
-    // 展开后: 有生命周期条目 (seeded/重建/pause 等 action)
-    await expect(page.getByText(/seeded|重建: 从注册表恢复|晋升变体自动播种|pause/).first()).toBeVisible({ timeout: 10_000 });
+    // 展开后: 有生命周期条目 (seeded/重建/pause/resume 等 action)
+    await expect(page.getByText(/seeded|重建: 从注册表恢复|晋升变体自动播种|pause|resume|retired_duplicate/).first()).toBeVisible({ timeout: 10_000 });
   });
 });
