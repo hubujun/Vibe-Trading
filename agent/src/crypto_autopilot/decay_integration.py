@@ -24,9 +24,9 @@ from typing import Any
 
 from src.crypto_autopilot.notifier import AutopilotNotifier
 from src.crypto_autopilot.types import FactorLifecycle
-from src.strategy_store.decay import DecayEvaluator
-from src.strategy_store.metrics import compute_decay_metrics, has_decay_inputs
-from src.strategy_store.models import ArtifactStatus, DecaySnapshot
+from src.projects.decay import DecayEvaluator
+from src.projects.decay_metrics import compute_decay_metrics, has_decay_inputs
+from src.projects.sdm_models import ArtifactStatus, DecaySnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -227,9 +227,9 @@ class AutopilotDecayManager:
         if self._strategy_store is not None:
             return self._strategy_store
         try:
-            from src.strategy_store._shared import get_store
+            from src.crypto_autopilot.sdm_store import get_autopilot_store
 
-            return get_store()
+            return get_autopilot_store()
         except Exception as exc:  # noqa: BLE001
             logger.warning("autopilot decay: strategy store unavailable: %s", exc)
             return None
