@@ -1,31 +1,31 @@
-"""Crypto mined factor: high-volume drawdowns as a reversal signal."""
-
-from __future__ import annotations
+"""crypto VOLUME: high-volume close-to-close return capitulation reversal."""
 
 import pandas as pd
 
-from src.factors.base import rank, safe_div, ts_max, ts_rank
+from src.factors.base import decay_linear, delta, rank, safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_capitulation_reversal",
-    "nickname": "VolCapitulationReversal",
+    "nickname": "放量 capitulation 反转",
     "theme": ["volume"],
-    "formula_latex": r"\operatorname{rank}\left(\left(\operatorname{ts\_rank}(V,20)-0.5\right)\cdot\frac{\mathrm{MAX}_{20}(P)-P_t}{\mathrm{MAX}_{20}(P)}\right)",
+    "formula_latex": "\\operatorname{rank}\\left(\\operatorname{decay\\_linear}\\left(-\\frac{V_t}{\\overline{V}_{20,t}}\\cdot\\frac{C_t-C_{t-1}}{C_{t-1}},5\\right)\\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 3,
-    "min_warmup_bars": 21,
-    "notes": "Combines a high trailing volume percentile with a drawdown relative to the 20-bar high.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 25,
+    "notes": "Ranks recent negative volume-weighted returns, favoring high-volume selloffs for reversal.",
 }
 
+
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return a reversal score from volume-weighted close-to-close returns."""
     close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
 
-    vol_rank = ts_rank(volume, 20) - 0.5
-    high_20 = ts_max(close, 20)
-    drawdown = safe_div(high_20 - close, high_20)
-    signal = vol_rank * drawdown
+    prev_close = close - delta(close, 1)
+    returns = safe_div(delta(close, 1), prev_close)
+    volume_ratio = safe_div(volume, ts_mean(volume, 20))
 
-    return rank(signal).reindex(index=close.index, columns=close.columns)
+    capitulation = -(volume_ratio * returns)
+    return rank(decay_linear(capitulation, 5))
