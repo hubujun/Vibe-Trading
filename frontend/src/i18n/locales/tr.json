@@ -565,7 +565,6 @@
     "projects": "Araştırma projeleri",
     "researchLab": "Araştırma laboratuvarı",
     "researchArtifacts": "Araştırma çıktıları",
-    "pixelOffice": "Piksel Ofis",
     "autopilot": "Otomatik Pilot",
     "portfolioStudio": "Portföy Stüdyosu",
     "combo": "Strateji Kombinasyonu",
@@ -3643,7 +3642,6 @@
       "projects": "Hipotezleri, stratejileri, faktörleri ve notları arkalarındaki çalıştırmalarla birlikte tutun.",
       "researchLab": "Maliyetleri, sabitlenmiş örneklem dışı parametreleri, faktör tanımlarını ve kaydedilmiş kanıtları sınayın.",
       "researchArtifacts": "Kanıta dayalı analizleri oturumlar arasında kaydedin ve yeniden kullanın.",
-      "pixelOffice": "Araştırma görevlerini planlayın ve atayın. Atama yürütmeyi başlatmaz; rütbeler yalnızca etikettir ve işlem yetkisi vermez.",
       "workbench": "Bu çatalın strateji hattı: faktör madenciliği, araştırma, kombinasyonlar, uygulama ve değerlendirme.",
       "factorHealth": "Havuzdaki her faktör için sağlık kontrolü: yükleme, hesaplama, IC ve yedeklilik.",
       "hunter": "Olay avcısı: yeni listelemeler, kaldıraç karşılaştırması ve negatif ücret oranlarının derin takibi.",
@@ -3661,8 +3659,7 @@
       "paperTrading": "Etkinse günlük mutabakat kapanıştan yaklaşık 30 dakika sonra yapılır. Yapay zekâ yalnızca sorunları inceler.",
       "projects": "Bir proje oluşturun ya da araştırma asistanının araştırmayı kaydederken başlatmasına izin verin. Fikir ve not eklemek, not revizyonlarını karşılaştırıp dışa aktarmak için bir projeyi açın. Sohbetin üstündeki çubuktan bir sohbete proje bağlayın.",
       "researchLab": "Maliyetleri, sabitlenmiş örneklem dışı parametreleri, faktör tanımlarını ve kaydedilmiş kanıtları sınayın.",
-      "researchArtifacts": "Önceki analizleri arayın, herhangi bir revizyonu açın veya yeni kanıtla bağlantılı revizyon oluşturun. Eski sonuçlar değişmez.",
-      "pixelOffice": "Araştırma görevlerini planlayın ve atayın. Atama yürütmeyi başlatmaz; rütbeler yalnızca etikettir ve işlem yetkisi vermez."
+      "researchArtifacts": "Önceki analizleri arayın, herhangi bir revizyonu açın veya yeni kanıtla bağlantılı revizyon oluşturun. Eski sonuçlar değişmez."
     }
   },
   "analysis": {
@@ -4350,41 +4347,6 @@
     "exportComparisonMarkdown": "Karşılaştırmayı Markdown olarak dışa aktar",
     "exporting": "Dışa aktarılıyor…",
     "exportError": "Araştırma çıktıları dışa aktarılamadı."
-  },
-  "pixelOffice": {
-    "title": "Piksel Ofis",
-    "description": "Araştırma görevlerini planlayın ve atayın. Atama yürütmeyi başlatmaz; rütbeler yalnızca etikettir ve işlem yetkisi vermez.",
-    "refresh": "Yenile",
-    "loading": "Ofis yükleniyor…",
-    "unavailable": "Ofis kullanılamıyor. Yenilemeyi deneyin.",
-    "floor": "Ofis alanı",
-    "taskCount": "Açık görevler: {{count}}",
-    "board": "Görev panosu",
-    "empty": "Henüz görev yok.",
-    "assignee": "Sorumlu",
-    "unassigned": "Atanmamış",
-    "result": "Tamamlama sonucu",
-    "complete": "Tamamlanmayı kaydet",
-    "create": "Görev oluştur",
-    "taskTitle": "Görev başlığı",
-    "instructions": "Talimatlar",
-    "priority": "Öncelik",
-    "ranksTitle": "Organizasyon rütbeleri",
-    "priorities": {
-      "low": "Düşük",
-      "normal": "Normal",
-      "high": "Yüksek"
-    },
-    "statuses": {
-      "queued": "Sırada",
-      "assigned": "Atanmış",
-      "completed": "Tamamlanmış"
-    },
-    "ranks": {
-      "Operator": "Üye",
-      "Senior": "Kıdemli",
-      "Lead": "Lider"
-    }
   },
   "qveris": {
     "title": "QVeris Araç Pazaryeri",
