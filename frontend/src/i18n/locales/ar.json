@@ -556,7 +556,8 @@
       "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
       "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
       "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
-      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios.",
+      "researchArtifacts": "احفظ التحليلات المدعومة بالأدلة وأعد استخدامها عبر الجلسات."
     },
     "instructions": {
       "reports": "اطلب أولاً من المساعد اختبار استراتيجية تاريخياً، ثم افتح نتائجها هنا. نزّل ملفات PDF والمستندات المنشأة في الدردشة من المحادثة الأصلية.",
@@ -611,7 +612,8 @@
     "combo": "محفظة الاستراتيجية",
     "workbench": "Strategy Pipeline",
     "factorHealth": "Factor Health",
-    "hunter": "Event Hunter"
+    "hunter": "Event Hunter",
+    "researchArtifacts": "مخرجات البحث"
   },
   "projects": {
     "latestRun": "آخر تشغيل",
