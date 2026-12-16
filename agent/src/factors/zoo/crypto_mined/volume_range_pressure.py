@@ -1,30 +1,34 @@
-"""crypto VOLUME: volume-weighted range pressure reversal."""
+"""crypto VOLUME: volume-backed intraday range pressure."""
+
+from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import decay_linear, safe_div, ts_mean
+from src.factors.base import safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_range_pressure",
-    "nickname": "Volume-Weighted Range Pressure",
+    "nickname": "量能振幅压力",
     "theme": ["volume"],
-    "formula_latex": r"\operatorname{decay}_{5}\left( -\operatorname{CLV}_t \cdot \left(\frac{V_t}{\operatorname{tsmean}_{20}(V)_t}-1\right) \right),\quad \operatorname{CLV}_t=\frac{(C_t-L_t)-(H_t-C_t)}{H_t-L_t}",
-    "columns_required": ["close", "high", "low", "volume"],
+    "formula_latex": r"\mathrm{mean}_{5}\left( \frac{V_t}{\mathrm{mean}_{20}(V_t)} \cdot \frac{H_t - L_t}{C_t} \right)",
+    "columns_required": ["high", "low", "close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
-    "min_warmup_bars": 24,
-    "notes": "High values indicate weakness near the low of the bar accompanied by volume expansion, a volume-driven reversal signal.",
+    "min_warmup_bars": 25,
+    "notes": "Abnormal volume multiplied by intraday range as a fraction of close, smoothed over 5 bars.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     close = panel["close"].astype(float)
-    high = panel["high"].reindex(index=close.index, columns=close.columns).astype(float)
-    low = panel["low"].reindex(index=close.index, columns=close.columns).astype(float)
-    volume = panel["volume"].reindex(index=close.index, columns=close.columns).astype(float)
+    high = panel["high"].astype(float).reindex_like(close)
+    low = panel["low"].astype(float).reindex_like(close)
+    volume = panel["volume"].astype(float).reindex_like(close)
 
-    clv = safe_div((close - low) - (high - close), high - low)
-    vol_surprise = safe_div(volume, ts_mean(volume, 20)) - 1.0
-    raw = -clv * vol_surprise
-    return decay_linear(raw, 5)
+    vol_mean = ts_mean(volume, 20)
+    abnormal_volume = safe_div(volume, vol_mean)
+    intraday_range = safe_div(high - low, close)
+    raw_pressure = abnormal_volume * intraday_range
+    signal = ts_mean(raw_pressure, 5)
+    return signal
