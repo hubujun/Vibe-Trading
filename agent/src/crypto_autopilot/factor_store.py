@@ -21,12 +21,27 @@ from typing import Any
 
 from src.crypto_autopilot.factor_miner import _assemble_module_source
 from src.crypto_autopilot.types import FactorCandidate, FactorLifecycle
-from src.factors.registry import reset_default_registry
+from src.factors import registry as _factor_registry
 from src.projects.sdm_models import Artifact, ArtifactStatus, ArtifactType, BenchResult
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["FactorStore"]
+
+
+def _reset_default_registry_cache() -> None:
+    """Clear the process-wide registry singleton cache.
+
+    Upstream removed ``registry.reset_default_registry``; keep the same
+    behaviour locally so newly mined factor files become discoverable by
+    ``get_default_registry()`` without a process restart.
+    """
+    cache_lock = getattr(_factor_registry, "_registry_cache_lock", None)
+    if cache_lock is not None:
+        with cache_lock:
+            _factor_registry._registry_cache = None
+    else:
+        _factor_registry._registry_cache = None
 
 #: Mapping from :class:`FactorLifecycle` stages to hypothesis statuses.
 #: ``DISCOVERED`` maps to the initial ``"exploring"`` status (set at
@@ -166,8 +181,8 @@ class FactorStore:
         # CRITICAL: Reset the process-wide registry singleton so the new
         # factor is discoverable.  Without this, get_default_registry()
         # returns a stale cache that doesn't include the new file.
-        reset_default_registry()
-        logger.debug("FactorStore: reset_default_registry() called")
+        _reset_default_registry_cache()
+        logger.debug("FactorStore: default registry cache reset")
 
         # Optionally record the hypothesis lifecycle.
         if self.hypotheses_registry is not None:
