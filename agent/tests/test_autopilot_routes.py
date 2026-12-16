@@ -117,7 +117,9 @@ class TestDormantState:
         body = client.get("/api/autopilot/status").json()
         config = body["config"]
         assert config["pairs"][:2] == ["BTC-USDT", "ETH-USDT"]
-        assert len(config["pairs"]) == 10
+        # fork 的币池统一为 OKB 版 17 币 (上游默认 10 币; 本地 fork 增补
+        # OKB/LTC/DOT/UNI/APT/ARB/TRUMP/LAB)
+        assert len(config["pairs"]) == 17
         assert config["max_trades_per_day"] == 10
         assert config["trade_interval_minutes"] == 5
 
