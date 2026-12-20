@@ -1,22 +1,22 @@
-"""crypto REVERSAL: range position reversal."""
+"""crypto REVERSAL: intraday range-position mean reversion."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import safe_div, ts_min, ts_max
+from src.factors.base import safe_div, ts_mean
 
 __alpha_meta__ = {
     "id": "crypto_mined_range_position_reversal",
-    "nickname": "Range Position Reversal",
+    "nickname": "区间位置反转",
     "theme": ["reversal", "volatility"],
-    "formula_latex": "-\\frac{close - \\mathrm{ts\\_min}(low, 14)}{\\mathrm{ts\\_max}(high, 14) - \\mathrm{ts\\_min}(low, 14) + \\epsilon}",
+    "formula_latex": "-\\mathrm{mean}_{10}\\left(\\frac{C_t - L_t}{H_t - L_t} - 0.5\\right)",
     "columns_required": ["close", "high", "low"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 3,
-    "min_warmup_bars": 15,
-    "notes": "Negative of close position within 14-day high-low range. When close is near the high, expect reversal down.",
+    "decay_horizon": 10,
+    "min_warmup_bars": 10,
+    "notes": "Negative average position of close within the daily high-low range.",
 }
 
 
@@ -24,9 +24,9 @@ def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     close = panel["close"].astype(float)
     high = panel["high"].astype(float)
     low = panel["low"].astype(float)
-    min_low = ts_min(low, 14)
-    max_high = ts_max(high, 14)
-    range_val = max_high - min_low
-    position = safe_div(close - min_low, range_val + 1e-12)
-    factor = -1.0 * position
-    return factor
+
+    range_ = high - low
+    position = safe_div(close - low, range_)
+    centered = position - 0.5
+
+    return -ts_mean(centered, 10)
