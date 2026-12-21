@@ -29,6 +29,11 @@ export function PageHelp({ rail = false }: { rail?: boolean }) {
   }, [pathname]);
   const item = NAVIGATION_ITEMS.find((entry) => isNavigationActive(entry.to, pathname));
   if (!item || item.id === "agent") return null;
+  // Fork-local destinations may lack help copy — fall back to an empty string.
+  const descriptionKey: string = item.id === "desk" ? "desk.description" : `navigation.descriptions.${item.id}`;
+  const instructionKey: string = item.id === "desk" ? "desk.choose" : `navigation.instructions.${item.id}`;
+  const description = t(descriptionKey, { defaultValue: "" });
+  const instructions = t(instructionKey, { defaultValue: "" });
   const label = t("navigation.howTo", { feature: t(item.id === "desk" ? "desk.title" : `layout.${item.id}`) });
   return (
     <div className={rail ? "relative z-30" : "relative z-30 ms-auto shrink-0"}>
@@ -38,8 +43,8 @@ export function PageHelp({ rail = false }: { rail?: boolean }) {
           <span className="sr-only">{label}</span>
         </summary>
         <div className={`workspace-arrive ${rail ? "fixed start-3 bottom-16" : "absolute end-0 top-full mt-2"} max-h-[70dvh] w-80 overflow-y-auto max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border border-border/70 bg-popover p-4 text-sm leading-relaxed text-popover-foreground shadow-lg`}>
-          <p>{t(item.id === "desk" ? "desk.description" : `navigation.descriptions.${item.id}`)}</p>
-          <p className="text-muted-foreground">{t(item.id === "desk" ? "desk.choose" : `navigation.instructions.${item.id}`)}</p>
+          <p>{description}</p>
+          <p className="text-muted-foreground">{instructions}</p>
           {item.id === "reports" && <Link to="/" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">{t("navigation.startResearch")}</Link>}
         </div>
       </details>

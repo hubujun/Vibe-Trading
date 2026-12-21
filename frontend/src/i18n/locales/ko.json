@@ -552,7 +552,11 @@
       "paperTrading": "가상 자금으로 일별 거래를 테스트합니다. 증권사에 주문을 보내지 않습니다.",
       "projects": "가설, 전략, 팩터, 노트를 근거가 되는 실행 결과와 함께 보관합니다.",
       "news": "시장 뉴스를 최신순으로 확인하세요.",
-      "researchLab": "거래 비용, 고정 매개변수의 표본 외 성과, 팩터 정의와 저장된 증거를 검증합니다."
+      "researchLab": "거래 비용, 고정 매개변수의 표본 외 성과, 팩터 정의와 저장된 증거를 검증합니다.",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "먼저 도우미에게 전략 백테스트를 요청한 후 여기에서 결과를 엽니다. 대화에서 생성한 PDF 등은 원래 대화에서 다운로드하세요.",
@@ -571,12 +575,12 @@
   },
   "layout": {
     "home": "홈",
-    "agent": "에이전트",
-    "runtime": "거래 모니터",
+    "agent": "리서치 도우미",
+    "runtime": "거래 상태",
     "scheduled": "자동화",
-    "reports": "리포트",
-    "portfolio": "포트폴리오",
-    "alphaZoo": "알파 라이브러리",
+    "reports": "백테스트 보고서",
+    "portfolio": "계좌 보유 자산",
+    "alphaZoo": "팩터 리서치",
     "settings": "설정",
     "correlation": "자산 상관관계",
     "optionsLab": "옵션 분석",
@@ -603,7 +607,10 @@
     "researchLab": "리서치 실험실",
     "autopilot": "자동 거래",
     "portfolioStudio": "포트폴리오 스튜디오",
-    "combo": "전략 콤보"
+    "combo": "전략 콤보",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "projects": {
     "latestRun": "최근 실행",

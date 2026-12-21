@@ -552,7 +552,11 @@
       "paperTrading": "اختبر التداول اليومي بأموال افتراضية. لا تُرسل أوامر إلى الوسيط.",
       "projects": "احتفظ بالفرضيات والاستراتيجيات والعوامل والملاحظات مع التشغيلات التي تقف وراءها.",
       "news": "تصفّح أخبار السوق بدءًا بالأحدث.",
-      "researchLab": "اختبر التكاليف ومعلمات خارج العينة المثبتة وتعريفات العوامل والأدلة المحفوظة."
+      "researchLab": "اختبر التكاليف ومعلمات خارج العينة المثبتة وتعريفات العوامل والأدلة المحفوظة.",
+      "workbench": "The fork's strategy pipeline: mining, research, combos, execution and review.",
+      "factorHealth": "Health check for every factor in the pool: load, compute, IC and redundancy.",
+      "hunter": "Event hunter: new listings, leverage comparison and deep negative fee-rate tracking.",
+      "portfolioStudio": "Portfolio Studio: build and stress-test multi-asset portfolios."
     },
     "instructions": {
       "reports": "اطلب أولاً من المساعد اختبار استراتيجية تاريخياً، ثم افتح نتائجها هنا. نزّل ملفات PDF والمستندات المنشأة في الدردشة من المحادثة الأصلية.",
@@ -603,7 +607,10 @@
     "researchLab": "مختبر الأبحاث",
     "autopilot": "التداول الآلي",
     "portfolioStudio": "استوديو المحفظة",
-    "combo": "محفظة الاستراتيجية"
+    "combo": "محفظة الاستراتيجية",
+    "workbench": "Strategy Pipeline",
+    "factorHealth": "Factor Health",
+    "hunter": "Event Hunter"
   },
   "projects": {
     "latestRun": "آخر تشغيل",
