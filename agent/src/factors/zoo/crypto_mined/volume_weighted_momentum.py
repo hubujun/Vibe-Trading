@@ -1,33 +1,36 @@
-"""crypto VOLUME: volume-weighted short-term price momentum."""
+"""crypto VOLUME: volume-weighted momentum."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import delta, safe_div, ts_mean, zscore
+from src.factors.base import (
+    decay_linear,
+    delta,
+    rank,
+    safe_div,
+    ts_rank,
+)
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_weighted_momentum",
     "nickname": "成交量加权动量",
     "theme": ["volume"],
-    "formula_latex": "\\mathrm{zscore}\\left(\\frac{\\mathrm{ts\\_mean}(\\Delta C_t \\cdot V_t, 10)}{\\mathrm{ts\\_mean}(V_t, 10)}\\right)",
+    "formula_latex": "\\mathrm{rank}\\left(\\mathrm{decay}_{10}\\left(\\frac{\\Delta C_t}{C_{t-1}} \\cdot \\mathrm{ts\\_rank}_{20}(V_t)\\right)\\right)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
     "decay_horizon": 5,
-    "min_warmup_bars": 11,
-    "notes": "Rolling volume-weighted price change, cross-sectionally z-scored.",
+    "min_warmup_bars": 30,
+    "notes": "Daily return weighted by 20-day volume percentile rank, smoothed with 10-day linear decay, then cross-sectionally ranked. Amplifies high-volume price moves.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Return volume-weighted price momentum aligned to close."""
     close = panel["close"].astype(float)
     volume = panel["volume"].astype(float)
-
-    price_change = delta(close, 1)
-    weighted_change = ts_mean(price_change * volume, 10)
-    volume_mean = ts_mean(volume, 10)
-
-    vw_momentum = safe_div(weighted_change, volume_mean)
-    return zscore(vw_momentum)
+    ret = safe_div(delta(close, 1), close.shift(1))
+    vol_rank = ts_rank(volume, 20)
+    weighted = ret * vol_rank
+    smoothed = decay_linear(weighted, 10)
+    return rank(smoothed)
