@@ -9,8 +9,9 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-/** 策略下拉 (首个 select) */
-const comboBox = () => "select";
+/** 策略下拉 — 限定在 <main id="main"> 内: 侧栏 i18n 语言选择器 (aria-label="Language") 也是 <select>,
+ *  裸 "select" 会命中 2 个元素 → Playwright strict mode violation (2026-12-22 上游加语言选择器后 5 个用例全红)。 */
+const comboBox = () => "#main select";
 
 /** 阶段卡 h2 (含 Term ? 组件, 锚定开头) */
 const stageCard = (page: Page, name: string) =>
