@@ -1,30 +1,33 @@
-"""crypto_mined_volume_close_location: correlation of volume with close location value."""
+"""crypto VOLUME: volume-weighted close location within the high-low range."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import rank, safe_div, ts_corr
+from src.factors.base import decay_linear, safe_div
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_close_location",
-    "nickname": "Volume Close Location",
-    "theme": ["volume", "microstructure"],
-    "formula_latex": "\\mathrm{rank}\\left(\\rho_{14}\\left(\\frac{2C_t - H_t - L_t}{H_t - L_t}, V_t\\right)\\right)",
-    "columns_required": ["close", "high", "low", "volume"],
+    "nickname": "Volume-weighted close location",
+    "theme": ["volume"],
+    "formula_latex": "\\frac{\\mathrm{DecayLinear}(\\mathrm{Volume}_t \\cdot \\mathrm{CLV}_t, 5)}{\\mathrm{DecayLinear}(\\mathrm{Volume}_t, 5)},\\quad \\mathrm{CLV}_t=\\frac{2\\mathrm{Close}_t-\\mathrm{High}_t-\\mathrm{Low}_t}{\\mathrm{High}_t-\\mathrm{Low}_t}",
+    "columns_required": ["volume", "high", "low", "close"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 4,
-    "min_warmup_bars": 15,
-    "notes": "Volume confirmation of closing price location within the daily range.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 5,
+    "notes": "Volume-weighted average close location inside the high-low range over a 5-bar linear decay. Positive values indicate volume concentrated near highs.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return volume-weighted close location aligned to close."""
     close = panel["close"].astype(float)
-    high = panel["high"].astype(float)
-    low = panel["low"].astype(float)
-    volume = panel["volume"].astype(float)
+    high = panel["high"].astype(float).reindex(index=close.index, columns=close.columns)
+    low = panel["low"].astype(float).reindex(index=close.index, columns=close.columns)
+    volume = panel["volume"].astype(float).reindex(index=close.index, columns=close.columns)
 
-    clv = safe_div(2 * close - high - low, high - low)
-    return rank(ts_corr(clv, volume, 14))
+    clv = safe_div(2.0 * close - high - low, high - low)
+    numerator = decay_linear(volume * clv, 5)
+    denominator = decay_linear(volume, 5)
+    return safe_div(numerator, denominator)
