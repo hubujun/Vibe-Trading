@@ -380,7 +380,9 @@ class Registry:
                 # prefix rule. Missing observations later keep the operator's
                 # own full-window/recursive policy; they never reset this clock.
                 result.iloc[: max(0, meta.get("min_warmup_bars", 1) - 1)] = np.nan
-        return self._validate_output(alpha_id, result, panel)
+        return self._validate_output(
+            alpha_id, result, panel, warmup_bars=int(meta.get("min_warmup_bars", 1) or 0)
+        )
 
     def _load_module(self, alpha: Alpha) -> ModuleType:
         if not self._use_filesystem_loader:
@@ -411,6 +413,7 @@ class Registry:
         alpha_id: str,
         result: Any,
         panel: dict[str, pd.DataFrame],
+        warmup_bars: int = 1,
     ) -> pd.DataFrame:
         if not isinstance(result, pd.DataFrame):
             raise RegistryError(
@@ -424,7 +427,17 @@ class Registry:
         arr = result.to_numpy(dtype=np.float64, na_value=np.nan)
         if np.isinf(arr).any():
             raise RegistryError(f"{alpha_id}: output contains +/- inf")
-        nan_ratio = float(np.isnan(arr).mean()) if arr.size > 0 else 1.0
+        # The declared warmup prefix is contractually NaN, so it must not count
+        # against the NaN budget: causal replay (backtest.signal_timing) calls
+        # generate() on expanding history floors that can be shorter than
+        # min_warmup_bars, where a correct alpha is legitimately all-NaN. A
+        # window still inside warmup carries no signal to judge -> pass it
+        # through; the post-warmup body keeps the strict 95% gate.
+        warm = min(max(0, int(warmup_bars or 1) - 1), arr.shape[0])
+        body = arr[warm:]
+        if body.size == 0:
+            return result
+        nan_ratio = float(np.isnan(body).mean())
         if nan_ratio > 0.95:
             raise RegistryError(f"{alpha_id}: output >95% NaN (nan_ratio={nan_ratio:.3f})")
         return result
