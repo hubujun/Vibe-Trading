@@ -1,32 +1,29 @@
-"""Crypto mined factor: volume-spike reversals."""
+"""crypto VOLUME: volume-spike reversal rank."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import delta, rank, safe_div, ts_rank, ts_std
+from src.factors.base import delta, safe_div, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_spike_reversal",
-    "nickname": "VolumeSpikeReversal",
-    "theme": ["volume", "reversal"],
-    "formula_latex": "\\operatorname{rank}_{cs}\\left(-\\operatorname{ts\\_rank}_{20}(V_t) \\cdot \\frac{\\Delta C_t / C_{t-1}}{\\sigma_{20}(\\Delta C/C)}\\right)",
-    "columns_required": ["close", "volume"],
+    "nickname": "放量下跌反转",
+    "theme": ["volume"],
+    "formula_latex": r"\mathrm{ts\_rank}(V_t,20)\times \mathrm{ts\_rank}\left(-\frac{\Delta_5 C_t}{C_{t-5}},20\right)",
+    "columns_required": ["volume", "close"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 3,
-    "min_warmup_bars": 21,
-    "notes": "Fade one-bar price moves that happen on relatively high 20-bar volume.",
+    "decay_horizon": 10,
+    "min_warmup_bars": 25,
+    "notes": "High when volume is elevated and the 5-bar return is in its low historical rank, capturing volume-backed reversal.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     close = panel["close"].astype(float)
-    volume = panel["volume"].astype(float)
-
-    ret = safe_div(delta(close, 1), close.shift(1))
-    ret_vol = ts_std(ret, 20)
-    price_flow = safe_div(ret, ret_vol + 1e-12)
-    volume_rank = ts_rank(volume, 20)
-
-    return rank(-volume_rank * price_flow)
+    volume = panel["volume"].astype(float).reindex(index=close.index, columns=close.columns)
+    ret5 = safe_div(delta(close, 5), close.shift(5))
+    neg_ret_rank = ts_rank(-ret5, 20)
+    vol_rank = ts_rank(volume, 20)
+    return vol_rank * neg_ret_rank
