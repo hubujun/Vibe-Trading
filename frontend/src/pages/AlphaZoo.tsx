@@ -46,32 +46,7 @@ import type { AlphaReadiness } from "@/lib/api";
 
 // IMPORTANT: The Kakushadze 101 zoo must use the author's name as the label.
 // The legacy / trademark name is forbidden by a CI grep gate — do not add it.
-const ZOO_CARDS: ZooCard[] = [
-  {
-    id: "qlib158",
-    approxCount: 154,
-  },
-  {
-    id: "alpha101",
-    approxCount: 101,
-  },
-  {
-    id: "gtja191",
-    approxCount: 191,
-  },
-  {
-    id: "academic",
-    approxCount: 10,
-  },
-  {
-    id: "fundamental",
-    approxCount: 4,
-  },
-  {
-    id: "crypto",
-    approxCount: 9,
-  },
-];
+const ZOO_CARDS = ["qlib158", "alpha101", "gtja191", "academic", "fundamental", "crypto"] as const;
 
 // Factor-metadata universes for the browse filter; GET /alpha/list filters on
 // these directly (they are the values shown in each alpha's "universe" column).
