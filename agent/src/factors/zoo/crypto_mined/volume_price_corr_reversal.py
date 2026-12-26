@@ -1,30 +1,32 @@
-"""crypto VOLUME: volume-price correlation reversal with volume rank."""
+"""crypto VOLUME: volume-price co-movement reversal."""
 
 from __future__ import annotations
 
 import pandas as pd
 
-from src.factors.base import ts_corr, ts_rank, zscore
+from src.factors.base import delta, ts_corr, ts_rank
 
 __alpha_meta__ = {
     "id": "crypto_mined_volume_price_corr_reversal",
-    "nickname": "量价相关反转",
+    "nickname": "量价协动反转",
     "theme": ["volume"],
-    "formula_latex": r"zscore\left( -ts\_corr_{10}(C,V) \cdot ts\_rank_{10}(V) \right)",
+    "formula_latex": "-\\mathrm{corr}_{20}(\\Delta C_t,\\Delta V_t)\\cdot\\mathrm{ts\\_rank}_{20}(V_t)",
     "columns_required": ["close", "volume"],
     "universe": ["crypto"],
     "frequency": ["1d"],
-    "decay_horizon": 10,
-    "min_warmup_bars": 10,
-    "notes": "Negative 10-bar close-volume correlation scaled by the 10-bar volume rank, cross-sectionally z-scored.",
+    "decay_horizon": 5,
+    "min_warmup_bars": 21,
+    "notes": "Short-horizon price-volume change correlation weighted by rolling volume rank, with a reversal sign.",
 }
 
 
 def compute(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Return the negative volume-price co-movement correlation aligned to close."""
     close = panel["close"].astype(float)
-    volume = panel["volume"].astype(float)
+    volume = panel["volume"].astype(float).reindex(index=close.index, columns=close.columns)
 
-    corr = ts_corr(close, volume, 10)
-    vol_rank = ts_rank(volume, 10)
-    raw = -corr * vol_rank
-    return zscore(raw)
+    price_change = delta(close, 1)
+    volume_change = delta(volume, 1)
+    correlation = ts_corr(price_change, volume_change, 20)
+    volume_rank = ts_rank(volume, 20)
+    return -correlation * volume_rank
